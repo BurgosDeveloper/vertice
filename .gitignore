@@ -1,0 +1,72 @@
+# =========================================================================
+# Vertice Gym - Root .gitignore (Railway & EAS Compliant)
+# Excluye credenciales, archivos de configuración sensibles y temporales
+# =========================================================================
+
+# --- Dependencias ---
+node_modules/
+**/node_modules/
+package-lock.json.log
+yarn.lock.log
+
+# --- Variables de Entorno y Credenciales (Altamente Sensibles) ---
+.env
+.env.*
+!.env.example
+**/ .env
+**/ .env.*
+credentials/
+**/credentials/
+*.jks
+*.keystore
+*.p12
+*.p8
+*.pem
+*.key
+*.mobileprovision
+secrets/
+**/*.json.key
+**/firebase-admin-sdk.json
+**/google-services-private-key.json
+**/firebase/*.json
+!**/firebase/google-services.json
+
+# --- Directorios Temporales y Subidas ---
+tmp/
+**/tmp/
+temp/
+**/temp/
+.expo/
+**/web-build/
+**/dist/
+**/build/
+**/scratch/
+
+# --- Compilaciones Nativas Locales (Expo / React Native) ---
+mobile/ios/
+mobile/android/
+**/ios/
+**/android/
+*.tsbuildinfo
+expo-env.d.ts
+
+# --- Metro Bundler y Herramientas ---
+.metro-health-check*
+**/ .metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# --- Archivos del Sistema Operativo ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Agentes Inteligentes (Archivos y Reglas Locales) ---
+.agents/
+.gemini/
+.claude/
+steps/
+walkthrough.md
+task.md
+implementation_plan.md

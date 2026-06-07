@@ -1,0 +1,179 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  CLIENT
+  ADMIN
+  KITCHEN
+}
+
+model User {
+  id               String       @id @default(uuid())
+  email            String       @unique
+  password         String
+  role             Role         @default(CLIENT)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  profile          Profile?
+  routinesCreated  Routine[]    @relation("CreatedRoutines")
+  routinesAssigned Routine[]    @relation("AssignedRoutines")
+  orders           Order[]
+  workoutLogs      WorkoutLog[]
+}
+
+model Profile {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName          String
+  profilePictureUrl String?  // Foto de perfil subida por el admin
+  age               Int?
+  weight            Float?
+  height            Float?
+  phone             String?
+  additionalDetails Json?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Workout {
+  id              String           @id @default(uuid())
+  title           String
+  description     String
+  videoUrl        String
+  imageUrl        String           @default("")
+  advantages      String[]
+  targetMuscle    String
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  routineWorkouts RoutineWorkout[]
+  workoutLogs     WorkoutLog[]
+}
+
+model Routine {
+  id              String           @id @default(uuid())
+  name            String
+  description     String?
+  creatorId       String?
+  creator         User?            @relation("CreatedRoutines", fields: [creatorId], references: [id], onDelete: SetNull)
+  assignedUserId  String?
+  assignedUser    User?            @relation("AssignedRoutines", fields: [assignedUserId], references: [id], onDelete: Cascade)
+  isTemplate      Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  routineWorkouts RoutineWorkout[]
+  routineMeals    RoutineMeal[]
+}
+
+model RoutineWorkout {
+  id         String   @id @default(uuid())
+  routineId  String
+  routine    Routine  @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  workoutId  String
+  workout    Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  dayOfWeek  Int      // 1: Lunes, 2: Martes, etc.
+  sets       Int      @default(4)
+  reps       String   @default("12")
+  createdAt  DateTime @default(now())
+}
+
+model Food {
+  id           String        @id @default(uuid())
+  name         String
+  recipe       String
+  imageUrl     String?       // Imagen de la comida/receta subida por el admin
+  ingredients  String[]
+  description  String
+  advantages   String[]
+  price        Float         @default(0.0)
+  isAvailable  Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  routineMeals RoutineMeal[]
+  orderItems   OrderItem[]
+}
+
+model RoutineMeal {
+  id        String   @id @default(uuid())
+  routineId String
+  routine   Routine  @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  foodId    String
+  food      Food     @relation(fields: [foodId], references: [id], onDelete: Cascade)
+  mealTime  String   // Ej: "Desayuno", "Almuerzo", etc.
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id          String      @id @default(uuid())
+  name        String
+  description String
+  price       Float
+  stock       Int         @default(0)
+  imageUrl    String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  orderItems  OrderItem[]
+}
+
+enum OrderType {
+  FOOD
+  SHOP_PRODUCT
+}
+
+enum DeliveryType {
+  DELIVERY
+  DINE_IN
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  PREPARING
+  READY
+  CANCELLED
+}
+
+model Order {
+  id            String       @id @default(uuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          OrderType
+  delivery      DeliveryType
+  total         Float
+  status        OrderStatus  @default(PENDING_PAYMENT)
+  paymentMethod String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  items         OrderItem[]
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  foodId    String?
+  food      Food?    @relation(fields: [foodId], references: [id], onDelete: SetNull)
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  quantity  Int      @default(1)
+  price     Float
+}
+
+model WorkoutLog {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workoutId   String
+  workout     Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  completedAt DateTime @default(now())
+  sets        Int      @default(4)
+  reps        Int      @default(12)
+  weight      Float    @default(0.0)
+}

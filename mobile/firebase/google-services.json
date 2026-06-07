@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "624589008090",
+    "project_id": "vertice-7a411",
+    "storage_bucket": "vertice-7a411.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:624589008090:android:e2f101be2f7b5fd97389e3",
+        "android_client_info": {
+          "package_name": "com.vertice.gym"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD4979DnkMSKvMYXQvDDkxFZmbvSuBnfi8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
