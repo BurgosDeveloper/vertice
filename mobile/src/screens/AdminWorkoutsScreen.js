@@ -105,9 +105,19 @@ export const AdminWorkoutsScreen = () => {
         // Try to upload to Cloudinary
         try {
           setUploadingImage(true);
+          const formData = new FormData();
+          const uriParts = asset.uri.split('/');
+          const filename = uriParts[uriParts.length - 1];
+          const type = asset.mimeType || 'image/jpeg';
+          formData.append('file', {
+            uri: asset.uri,
+            name: filename,
+            type: type
+          });
+
           const uploadRes = await apiRequest('/upload/image', {
             method: 'POST',
-            body: { uri: asset.uri }
+            body: formData
           }, token);
 
           if (uploadRes.status === 'success' && uploadRes.data?.url) {
@@ -148,9 +158,19 @@ export const AdminWorkoutsScreen = () => {
         
         try {
           setUploadingVideo(true);
+          const formData = new FormData();
+          const uriParts = asset.uri.split('/');
+          const filename = uriParts[uriParts.length - 1];
+          const type = asset.mimeType || 'video/mp4';
+          formData.append('file', {
+            uri: asset.uri,
+            name: filename,
+            type: type
+          });
+
           const uploadRes = await apiRequest('/upload/video', {
             method: 'POST',
-            body: { uri: asset.uri }
+            body: formData
           }, token);
 
           if (uploadRes.status === 'success' && uploadRes.data?.url) {
@@ -191,7 +211,7 @@ export const AdminWorkoutsScreen = () => {
       .map(item => item.trim())
       .filter(item => item.length > 0);
 
-    const finalImageUrl = imageUrl || imagePreview || 'https://via.placeholder.com/1080x1080/121212/D4AF37?text=VERTICE';
+    const finalImageUrl = imageUrl || imagePreview || 'https://via.placeholder.com/1080x1080/121212/D4AF37?text=TU GYM';
 
     const body = {
       title,
@@ -266,38 +286,38 @@ export const AdminWorkoutsScreen = () => {
       entering={FadeInDown.delay(index * 80).duration(500)}
       style={styles.card}
     >
-      {/* Cover Image */}
-      {item.imageUrl ? (
-        <Pressable onPress={() => handleOpenDetailModal(item)} style={styles.cardImageContainer}>
-          <Image
-            source={{ uri: item.imageUrl }}
-            style={styles.cardImage}
-            contentFit="cover"
-            transition={300}
-          />
-          <View style={styles.cardImageOverlay}>
-            <Text style={styles.cardMuscleOverlay}>{item.targetMuscle.toUpperCase()}</Text>
+      <Pressable onPress={() => handleOpenDetailModal(item)}>
+        {/* Cover Image */}
+        {item.imageUrl ? (
+          <View style={styles.cardImageContainer}>
+            <Image
+              source={{ uri: item.imageUrl }}
+              style={styles.cardImage}
+              contentFit="cover"
+              transition={300}
+            />
+            <View style={styles.cardImageOverlay}>
+              <Text style={styles.cardMuscleOverlay}>{item.targetMuscle.toUpperCase()}</Text>
+            </View>
           </View>
-        </Pressable>
-      ) : null}
+        ) : null}
 
-      <View style={styles.cardBody}>
-        <View style={styles.cardHeader}>
-          <Pressable style={{ flex: 1, marginRight: 10 }} onPress={() => handleOpenDetailModal(item)}>
-            {!item.imageUrl && <Text style={styles.cardMuscle}>{item.targetMuscle.toUpperCase()}</Text>}
-            <Text style={styles.cardTitle}>{item.title}</Text>
-          </Pressable>
-          <View style={styles.actionRow}>
-            <Pressable style={styles.actionButton} onPress={() => openEditModal(item)}>
-              <Ionicons name="create-outline" size={20} color={PremiumTheme.colors.accent} />
-            </Pressable>
-            <Pressable style={styles.actionButton} onPress={() => handleDelete(item.id)}>
-              <Ionicons name="trash-outline" size={20} color={PremiumTheme.colors.error} />
-            </Pressable>
+        <View style={styles.cardBody}>
+          <View style={styles.cardHeader}>
+            <View style={{ flex: 1, marginRight: 10 }}>
+              {!item.imageUrl && <Text style={styles.cardMuscle}>{item.targetMuscle.toUpperCase()}</Text>}
+              <Text style={styles.cardTitle}>{item.title}</Text>
+            </View>
+            <View style={styles.actionRow}>
+              <Pressable style={styles.actionButton} onPress={(e) => { e.stopPropagation(); openEditModal(item); }}>
+                <Ionicons name="create-outline" size={20} color={PremiumTheme.colors.accent} />
+              </Pressable>
+              <Pressable style={styles.actionButton} onPress={(e) => { e.stopPropagation(); handleDelete(item.id); }}>
+                <Ionicons name="trash-outline" size={20} color={PremiumTheme.colors.error} />
+              </Pressable>
+            </View>
           </View>
-        </View>
 
-        <Pressable onPress={() => handleOpenDetailModal(item)}>
           <Text style={styles.cardDescription} numberOfLines={2}>{item.description}</Text>
           
           <View style={styles.advantagesContainer}>
@@ -316,8 +336,8 @@ export const AdminWorkoutsScreen = () => {
             <Ionicons name="videocam-outline" size={14} color={PremiumTheme.colors.disabled} style={{ marginRight: 4 }} />
             <Text style={styles.videoLinkText} numberOfLines={1}>{item.videoUrl}</Text>
           </View>
-        </Pressable>
-      </View>
+        </View>
+      </Pressable>
     </Animated.View>
   );
 

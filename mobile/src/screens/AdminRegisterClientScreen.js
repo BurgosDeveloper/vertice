@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Alert, ActivityIndicator, FlatList, Modal } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, Alert, ActivityIndicator, FlatList, Modal, Dimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { LineChart, BarChart } from 'react-native-chart-kit';
 import { PremiumTheme } from '../theme/theme';
 import { PremiumInput } from '../components/PremiumInput';
 import { NeonTitle } from '../components/NeonTitle';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../utils/api';
 import Animated, { FadeInDown, FadeInUp, FadeInRight } from 'react-native-reanimated';
+
+const screenWidth = Dimensions.get('window').width;
 
 const STEPS = [
   { num: 1, label: 'GENERAL', icon: 'person-outline' },
@@ -57,6 +60,10 @@ export const AdminRegisterClientScreen = () => {
   const [deletingClient, setDeletingClient] = useState(false);
   const [clientRoutines, setClientRoutines] = useState([]);
   const [loadingClientRoutines, setLoadingClientRoutines] = useState(false);
+  const [progressData, setProgressData] = useState(null);
+  const [loadingProgress, setLoadingProgress] = useState(false);
+  const [clientVisualProgress, setClientVisualProgress] = useState([]);
+  const [loadingVisualProgress, setLoadingVisualProgress] = useState(false);
 
   useEffect(() => {
     if (viewMode === 'list') {
@@ -79,7 +86,7 @@ export const AdminRegisterClientScreen = () => {
       }
     } catch (err) {
       console.error(err);
-      Alert.alert('Error', 'No se pudieron cargar los socios.');
+      Alert.alert('Error', 'No se pudieron cargar los clientes.');
     } finally {
       setLoadingClients(false);
     }
@@ -185,15 +192,15 @@ export const AdminRegisterClientScreen = () => {
         }
 
         Alert.alert(
-          '¡Socio Registrado!',
+          '¡Cliente Registrado!',
           `${fullName} ha sido registrado exitosamente.`,
           [{ text: 'ACEPTAR', onPress: () => setViewMode('list') }]
         );
       } else {
-        Alert.alert('Error', registerRes.message || 'No se pudo registrar el socio.');
+        Alert.alert('Error', registerRes.message || 'No se pudo registrar el cliente.');
       }
     } catch (err) {
-      Alert.alert('Error', err.message || 'Error al registrar el socio.');
+      Alert.alert('Error', err.message || 'Error al registrar el cliente.');
     } finally {
       setSubmitting(false);
     }
@@ -225,6 +232,42 @@ export const AdminRegisterClientScreen = () => {
     setProfileImage(client.profile?.profilePictureUrl || null);
     setEditModalVisible(true);
     fetchClientRoutines(client.id);
+    fetchClientProgress(client.id);
+    fetchClientVisualProgress(client.id);
+  };
+
+  const fetchClientVisualProgress = async (clientId) => {
+    try {
+      setLoadingVisualProgress(true);
+      const res = await apiRequest(`/progress/visual?userId=${clientId}`, { method: 'GET' }, token);
+      if (res.status === 'success') {
+        setClientVisualProgress(res.data || []);
+      } else {
+        setClientVisualProgress([]);
+      }
+    } catch (err) {
+      console.warn('Error fetching client visual progress:', err);
+      setClientVisualProgress([]);
+    } finally {
+      setLoadingVisualProgress(false);
+    }
+  };
+
+  const fetchClientProgress = async (clientId) => {
+    try {
+      setLoadingProgress(true);
+      const res = await apiRequest(`/routines/progress/${clientId}`, { method: 'GET' }, token);
+      if (res.status === 'success') {
+        setProgressData(res.data);
+      } else {
+        setProgressData(null);
+      }
+    } catch (err) {
+      console.warn('Error fetching client progress:', err);
+      setProgressData(null);
+    } finally {
+      setLoadingProgress(false);
+    }
   };
 
   const fetchClientRoutines = async (clientId) => {
@@ -296,11 +339,11 @@ export const AdminRegisterClientScreen = () => {
       }, token);
 
       if (res.status === 'success') {
-        Alert.alert('¡Actualizado!', 'Datos del socio actualizados correctamente.');
+        Alert.alert('¡Actualizado!', 'Datos del cliente actualizados correctamente.');
         setEditModalVisible(false);
         fetchClients();
       } else {
-        Alert.alert('Error', res.message || 'No se pudo actualizar el socio.');
+        Alert.alert('Error', res.message || 'No se pudo actualizar el cliente.');
       }
     } catch (err) {
       Alert.alert('Error', 'Error al guardar los cambios.');
@@ -312,7 +355,7 @@ export const AdminRegisterClientScreen = () => {
   const handleDeleteClient = () => {
     if (!selectedClient) return;
     Alert.alert(
-      '⚠️ Eliminar Socio',
+      '⚠️ Eliminar Cliente',
       `¿Estás seguro de eliminar a ${selectedClient.fullName || selectedClient.profile?.fullName}? Esta acción eliminará su cuenta, rutinas y todo su historial. No se puede deshacer.`,
       [
         { text: 'CANCELAR', style: 'cancel' },
@@ -324,14 +367,14 @@ export const AdminRegisterClientScreen = () => {
               setDeletingClient(true);
               const res = await apiRequest(`/auth/clients/${selectedClient.id}`, { method: 'DELETE' }, token);
               if (res.status === 'success') {
-                Alert.alert('Eliminado', 'El socio ha sido eliminado del sistema.');
+                Alert.alert('Eliminado', 'El cliente ha sido eliminado del sistema.');
                 setEditModalVisible(false);
                 fetchClients();
               } else {
-                Alert.alert('Error', res.message || 'No se pudo eliminar el socio.');
+                Alert.alert('Error', res.message || 'No se pudo eliminar el cliente.');
               }
             } catch (err) {
-              Alert.alert('Error', 'Error al eliminar el socio.');
+              Alert.alert('Error', 'Error al eliminar el cliente.');
             } finally {
               setDeletingClient(false);
             }
@@ -344,7 +387,7 @@ export const AdminRegisterClientScreen = () => {
   const handleUnlinkRoutine = (routineId, routineName) => {
     Alert.alert(
       'Desvincular Rutina',
-      `¿Desvincular "${routineName}" de este socio?`,
+      `¿Desvincular "${routineName}" de este cliente?`,
       [
         { text: 'CANCELAR', style: 'cancel' },
         {
@@ -393,7 +436,13 @@ export const AdminRegisterClientScreen = () => {
     const activeRoutine = item.routines && item.routines.length > 0 ? item.routines[0] : null;
 
     return (
-      <Pressable onPress={() => openClientModal(item)} style={styles.clientCard}>
+      <Pressable
+        onPress={() => openClientModal(item)}
+        style={({ pressed }) => [
+          styles.clientCard,
+          pressed && styles.clientCardPressed
+        ]}
+      >
         <View style={styles.clientHeader}>
           <View style={styles.clientNameRow}>
             <View style={styles.avatarContainer}>
@@ -515,7 +564,7 @@ export const AdminRegisterClientScreen = () => {
         <Ionicons name="person-outline" size={22} color={PremiumTheme.colors.accent} />
         <Text style={styles.stepTitle}>INFORMACIÓN GENERAL</Text>
       </View>
-      <Text style={styles.stepSubtitle}>Datos de acceso e identificación del nuevo socio.</Text>
+      <Text style={styles.stepSubtitle}>Datos de acceso e identificación del nuevo cliente.</Text>
 
       <PremiumInput
         label="NOMBRE COMPLETO"
@@ -524,7 +573,7 @@ export const AdminRegisterClientScreen = () => {
         type="alpha"
         errorMessage={errors.fullName}
         icon="person"
-        tooltipText="Nombre y apellidos del socio."
+        tooltipText="Nombre y apellidos del cliente."
       />
 
       <PremiumInput
@@ -604,7 +653,7 @@ export const AdminRegisterClientScreen = () => {
         <Ionicons name="barbell-outline" size={22} color={PremiumTheme.colors.accent} />
         <Text style={styles.stepTitle}>RUTINA DE ENTRENAMIENTO</Text>
       </View>
-      <Text style={styles.stepSubtitle}>Selecciona una plantilla de entrenamiento para el nuevo socio. Este paso es opcional.</Text>
+      <Text style={styles.stepSubtitle}>Selecciona una plantilla de entrenamiento para el nuevo cliente. Este paso es opcional.</Text>
 
       {loadingRoutines ? (
         <View style={styles.loadingBox}>
@@ -663,7 +712,7 @@ export const AdminRegisterClientScreen = () => {
         <Ionicons name="restaurant-outline" size={22} color={PremiumTheme.colors.accent} />
         <Text style={styles.stepTitle}>RUTINA DE COMIDAS</Text>
       </View>
-      <Text style={styles.stepSubtitle}>Selecciona un plan nutricional para el nuevo socio. Este paso es opcional.</Text>
+      <Text style={styles.stepSubtitle}>Selecciona un plan nutricional para el nuevo cliente. Este paso es opcional.</Text>
 
       <View style={styles.emptyBox}>
         <Ionicons name="nutrition-outline" size={36} color={PremiumTheme.colors.disabled} />
@@ -688,8 +737,8 @@ export const AdminRegisterClientScreen = () => {
       {/* Header */}
       <View style={styles.headerRow}>
         <NeonTitle 
-          text={viewMode === 'list' ? "SOCIOS" : "REGISTRO"} 
-          subtitle={viewMode === 'list' ? "CLUB DE ALTO RENDIMIENTO" : "NUEVO SOCIO"} 
+          text={viewMode === 'list' ? "CLIENTES" : "REGISTRO"} 
+          subtitle={viewMode === 'list' ? "CLUB DE ALTO RENDIMIENTO" : "NUEVO CLIENTE"} 
         />
         {viewMode === 'list' ? (
           <Pressable style={styles.headerBtn} onPress={openStepper}>
@@ -712,9 +761,9 @@ export const AdminRegisterClientScreen = () => {
         ) : clients.length === 0 ? (
           <View style={styles.emptyListContainer}>
             <Ionicons name="people-outline" size={64} color={PremiumTheme.colors.disabled} />
-            <Text style={styles.emptyListText}>No hay socios registrados en el club.</Text>
+            <Text style={styles.emptyListText}>No hay clientes registrados en el club.</Text>
             <Pressable style={styles.emptyListBtn} onPress={openStepper}>
-              <Text style={styles.emptyListBtnText}>REGISTRAR PRIMER SOCIO</Text>
+              <Text style={styles.emptyListBtnText}>REGISTRAR PRIMER CLIENTE</Text>
             </Pressable>
           </View>
         ) : (
@@ -799,7 +848,7 @@ export const AdminRegisterClientScreen = () => {
           <View style={styles.modalContent}>
             {/* Header */}
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>GESTIÓN DE SOCIO</Text>
+              <Text style={styles.modalTitle}>GESTIÓN DE CLIENTE</Text>
               <Pressable onPress={() => setEditModalVisible(false)} style={styles.modalCloseBtn}>
                 <Ionicons name="close" size={22} color={PremiumTheme.colors.textPrimary} />
               </Pressable>
@@ -887,6 +936,231 @@ export const AdminRegisterClientScreen = () => {
                     </Pressable>
                   </View>
 
+                  {/* Visual Progress Section */}
+                  <View style={styles.modalSection}>
+                    <View style={styles.modalSectionHeader}>
+                      <Ionicons name="eye-outline" size={16} color={PremiumTheme.colors.accent} />
+                      <Text style={styles.modalSectionTitle}>PROGRESO VISUAL Y PESO</Text>
+                    </View>
+
+                    {loadingVisualProgress ? (
+                      <ActivityIndicator size="small" color={PremiumTheme.colors.accent} style={{ marginVertical: 20 }} />
+                    ) : (
+                      <View>
+                        {/* Weight Summary Row */}
+                        <View style={styles.weightSummaryRow}>
+                          <View style={styles.weightSummaryCard}>
+                            <Text style={styles.weightSummaryVal}>
+                              {clientVisualProgress.length > 0 ? `${clientVisualProgress[clientVisualProgress.length - 1].weight} kg` : (selectedClient.profile?.weight ? `${selectedClient.profile.weight} kg` : 'N/A')}
+                            </Text>
+                            <Text style={styles.weightSummaryLbl}>Peso Inicial</Text>
+                          </View>
+                          <View style={styles.weightSummaryCard}>
+                            <Text style={styles.weightSummaryVal}>
+                              {clientVisualProgress.length > 0 ? `${clientVisualProgress[0].weight} kg` : (selectedClient.profile?.weight ? `${selectedClient.profile.weight} kg` : 'N/A')}
+                            </Text>
+                            <Text style={styles.weightSummaryLbl}>Peso Actual</Text>
+                          </View>
+                          <View style={styles.weightSummaryCard}>
+                            <Text style={styles.weightSummaryVal}>
+                              {clientVisualProgress.length > 0 ? `${clientVisualProgress[0].targetWeight} kg` : 'N/A'}
+                            </Text>
+                            <Text style={styles.weightSummaryLbl}>Meta Actual</Text>
+                          </View>
+                        </View>
+
+                        {/* Weight history line chart (synced in real time) */}
+                        {clientVisualProgress.length >= 2 ? (
+                          <View style={{ marginVertical: 10 }}>
+                            <Text style={styles.chartTitle}>Evolución de Peso (Historial)</Text>
+                            <LineChart
+                              data={{
+                                labels: clientVisualProgress.slice(0, 7).reverse().map(vp => {
+                                  const d = new Date(vp.createdAt);
+                                  return `${d.getDate()}/${d.getMonth() + 1}`;
+                                }),
+                                datasets: [{
+                                  data: clientVisualProgress.slice(0, 7).reverse().map(vp => vp.weight)
+                                }]
+                              }}
+                              width={screenWidth - 48}
+                              height={160}
+                              yAxisSuffix=" kg"
+                              chartConfig={{
+                                backgroundColor: '#121212',
+                                backgroundGradientFrom: '#121212',
+                                backgroundGradientTo: '#1e1e1e',
+                                decimalPlaces: 1,
+                                color: (opacity = 1) => `rgba(214, 175, 55, ${opacity})`,
+                                labelColor: (opacity = 1) => `rgba(255, 255, 255, ${opacity * 0.7})`,
+                                style: { borderRadius: 12 },
+                                propsForDots: {
+                                  r: '4',
+                                  strokeWidth: '1.5',
+                                  stroke: PremiumTheme.colors.accent
+                                },
+                                propsForBackgroundLines: {
+                                  stroke: 'rgba(255, 255, 255, 0.05)',
+                                  strokeDasharray: '3'
+                                }
+                              }}
+                              bezier
+                              style={{
+                                marginVertical: 8,
+                                borderRadius: 12,
+                                borderWidth: 1,
+                                borderColor: 'rgba(214, 175, 55, 0.1)'
+                              }}
+                            />
+                          </View>
+                        ) : null}
+
+                        {/* Photos gallery */}
+                        <Text style={styles.chartTitle}>Galería de Cambio Físico</Text>
+                        {clientVisualProgress.length === 0 ? (
+                          <View style={styles.emptyProgressBox}>
+                            <Ionicons name="images-outline" size={24} color={PremiumTheme.colors.disabled} />
+                            <Text style={styles.emptyProgressText}>El cliente aún no ha subido fotos de progreso.</Text>
+                          </View>
+                        ) : (
+                          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.adminPhotoScroll}>
+                            {clientVisualProgress.map((item) => (
+                              <View key={item.id} style={styles.adminPhotoCard}>
+                                <Image source={{ uri: item.photoUrl }} style={styles.adminPhotoImage} contentFit="cover" transition={200} />
+                                <View style={styles.photoInfoOverlay}>
+                                  <Text style={styles.photoWeight}>{item.weight} kg</Text>
+                                  <Text style={styles.photoDate}>
+                                    {new Date(item.createdAt).toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' })}
+                                  </Text>
+                                </View>
+                              </View>
+                            ))}
+                          </ScrollView>
+                        )}
+                      </View>
+                    )}
+                  </View>
+
+                  {/* Progress Section (react-native-chart-kit) */}
+                  <View style={styles.modalSection}>
+                    <View style={styles.modalSectionHeader}>
+                      <Ionicons name="trending-up-outline" size={16} color={PremiumTheme.colors.accent} />
+                      <Text style={styles.modalSectionTitle}>RENDIMIENTO Y PROGRESO SEMANAL</Text>
+                    </View>
+
+                    {loadingProgress ? (
+                      <ActivityIndicator size="small" color={PremiumTheme.colors.accent} style={{ marginVertical: 20 }} />
+                    ) : progressData && progressData.chartData ? (
+                      <View style={styles.chartContainer}>
+                        {/* Summary details */}
+                        <View style={styles.summaryStatsRow}>
+                          <View style={styles.summaryStatCard}>
+                            <Text style={styles.summaryStatVal}>
+                              {progressData.summary?.completedWorkoutsCount || 0}
+                            </Text>
+                            <Text style={styles.summaryStatLbl}>Rutinas Completas</Text>
+                          </View>
+                          <View style={styles.summaryStatCard}>
+                            <Text style={styles.summaryStatVal}>
+                              {progressData.summary?.totalVolumeLifted ? (progressData.summary.totalVolumeLifted >= 1000 ? `${(progressData.summary.totalVolumeLifted / 1000).toFixed(1)}k` : progressData.summary.totalVolumeLifted) : 0} kg
+                            </Text>
+                            <Text style={styles.summaryStatLbl}>Volumen Total</Text>
+                          </View>
+                          <View style={styles.summaryStatCard}>
+                            <Text style={styles.summaryStatVal}>
+                              {progressData.summary?.activeDaysCount || 0}
+                            </Text>
+                            <Text style={styles.summaryStatLbl}>Días Activos</Text>
+                          </View>
+                        </View>
+
+                        {/* Chart label */}
+                        <Text style={styles.chartTitle}>Volumen semanal levantado (kg)</Text>
+                        
+                        {/* Line Chart */}
+                        <LineChart
+                          data={{
+                            labels: progressData.chartData.days || ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+                            datasets: [{
+                              data: progressData.chartData.volume || [0, 0, 0, 0, 0, 0, 0]
+                            }]
+                          }}
+                          width={screenWidth - 48}
+                          height={200}
+                          yAxisSuffix=" kg"
+                          chartConfig={{
+                            backgroundColor: '#121212',
+                            backgroundGradientFrom: '#121212',
+                            backgroundGradientTo: '#1e1e1e',
+                            decimalPlaces: 0,
+                            color: (opacity = 1) => `rgba(214, 175, 55, ${opacity})`,
+                            labelColor: (opacity = 1) => `rgba(255, 255, 255, ${opacity * 0.7})`,
+                            style: {
+                              borderRadius: 12
+                            },
+                            propsForDots: {
+                              r: '4',
+                              strokeWidth: '1.5',
+                              stroke: PremiumTheme.colors.accent
+                            },
+                            propsForBackgroundLines: {
+                              stroke: 'rgba(255, 255, 255, 0.05)',
+                              strokeDasharray: '3'
+                            }
+                          }}
+                          bezier
+                          style={{
+                            marginVertical: 12,
+                            borderRadius: 12,
+                            borderWidth: 1,
+                            borderColor: 'rgba(214, 175, 55, 0.1)'
+                          }}
+                        />
+
+                        {/* Attendance Chart Label */}
+                        <Text style={[styles.chartTitle, { marginTop: 10 }]}>Completados por día</Text>
+
+                        {/* Bar Chart for Completions */}
+                        <BarChart
+                          data={{
+                            labels: progressData.chartData.days || ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+                            datasets: [{
+                              data: progressData.chartData.completions || [0, 0, 0, 0, 0, 0, 0]
+                            }]
+                          }}
+                          width={screenWidth - 48}
+                          height={180}
+                          yAxisLabel=""
+                          chartConfig={{
+                            backgroundColor: '#121212',
+                            backgroundGradientFrom: '#121212',
+                            backgroundGradientTo: '#1e1e1e',
+                            decimalPlaces: 0,
+                            color: (opacity = 1) => `rgba(214, 175, 55, ${opacity})`,
+                            labelColor: (opacity = 1) => `rgba(255, 255, 255, ${opacity * 0.7})`,
+                            style: {
+                              borderRadius: 12
+                            },
+                            propsForBackgroundLines: {
+                              stroke: 'rgba(255, 255, 255, 0.04)'
+                            }
+                          }}
+                          style={{
+                            marginVertical: 8,
+                            borderRadius: 12,
+                            borderWidth: 1,
+                            borderColor: 'rgba(214, 175, 55, 0.1)'
+                          }}
+                        />
+                      </View>
+                    ) : (
+                      <View style={styles.emptyProgressBox}>
+                        <Ionicons name="analytics-outline" size={28} color={PremiumTheme.colors.disabled} />
+                        <Text style={styles.emptyProgressText}>No hay datos de rendimiento disponibles aún.</Text>
+                      </View>
+                    )}
+                  </View>
+
                   {/* Routines Management Section */}
                   <View style={styles.modalSection}>
                     <View style={styles.modalSectionHeader}>
@@ -898,7 +1172,7 @@ export const AdminRegisterClientScreen = () => {
                       <ActivityIndicator size="small" color={PremiumTheme.colors.accent} style={{ marginVertical: 12 }} />
                     ) : clientRoutines.length === 0 ? (
                       <View style={styles.emptyRoutinesBox}>
-                        <Text style={styles.emptyRoutinesText}>Este socio no tiene rutinas asignadas.</Text>
+                        <Text style={styles.emptyRoutinesText}>Este cliente no tiene rutinas asignadas.</Text>
                       </View>
                     ) : (
                       clientRoutines.map((routine) => (
@@ -978,7 +1252,7 @@ export const AdminRegisterClientScreen = () => {
                       <Text style={[styles.modalSectionTitle, { color: '#FF5252' }]}>ZONA DE PELIGRO</Text>
                     </View>
                     <Text style={styles.dangerZoneDesc}>
-                      Eliminar permanentemente la cuenta de este socio, su historial, órdenes y datos.
+                      Eliminar permanentemente la cuenta de este cliente, su historial, órdenes y datos.
                     </Text>
                     <Pressable
                       style={[styles.deleteBtn, deletingClient && styles.deleteBtnDisabled]}
@@ -990,7 +1264,7 @@ export const AdminRegisterClientScreen = () => {
                       ) : (
                         <>
                           <Ionicons name="trash" size={16} color="#FFF" style={{ marginRight: 6 }} />
-                          <Text style={styles.deleteBtnText}>ELIMINAR SOCIO</Text>
+                          <Text style={styles.deleteBtnText}>ELIMINAR CLIENTE</Text>
                         </>
                       )}
                     </Pressable>
@@ -1083,6 +1357,11 @@ const styles = StyleSheet.create({
     borderColor: PremiumTheme.colors.border,
     padding: PremiumTheme.spacing.md,
     marginBottom: PremiumTheme.spacing.md
+  },
+  clientCardPressed: {
+    opacity: 0.85,
+    borderColor: PremiumTheme.colors.accent,
+    transform: [{ scale: 0.99 }]
   },
   clientHeader: {
     flexDirection: 'row',
@@ -1659,5 +1938,105 @@ const styles = StyleSheet.create({
     fontSize: 10,
     marginLeft: 4,
     fontWeight: '500'
+  },
+  chartContainer: {
+    marginVertical: 8,
+  },
+  summaryStatsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: PremiumTheme.spacing.md,
+    gap: 8
+  },
+  summaryStatCard: {
+    flex: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    borderWidth: 1,
+    borderColor: 'rgba(214, 175, 55, 0.1)',
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+  },
+  summaryStatVal: {
+    color: PremiumTheme.colors.accent,
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  summaryStatLbl: {
+    color: PremiumTheme.colors.disabled,
+    fontSize: 8,
+    marginTop: 4,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
+    textAlign: 'center'
+  },
+  chartTitle: {
+    color: PremiumTheme.colors.textPrimary,
+    fontSize: 11,
+    fontWeight: 'bold',
+    letterSpacing: 1,
+    marginVertical: 6,
+  },
+  emptyProgressBox: {
+    backgroundColor: 'rgba(255, 255, 255, 0.01)',
+    padding: PremiumTheme.spacing.xl,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: PremiumTheme.colors.border,
+    alignItems: 'center',
+    gap: 8,
+    marginVertical: 10
+  },
+  emptyProgressText: {
+    color: PremiumTheme.colors.disabled,
+    fontSize: 11,
+    textAlign: 'center'
+  },
+  weightSummaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: PremiumTheme.spacing.md,
+    gap: 8
+  },
+  weightSummaryCard: {
+    flex: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    borderWidth: 1,
+    borderColor: 'rgba(214, 175, 55, 0.1)',
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+  },
+  weightSummaryVal: {
+    color: PremiumTheme.colors.accent,
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  weightSummaryLbl: {
+    color: PremiumTheme.colors.disabled,
+    fontSize: 8,
+    marginTop: 4,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
+    textAlign: 'center'
+  },
+  adminPhotoScroll: {
+    paddingVertical: 10
+  },
+  adminPhotoCard: {
+    width: 90,
+    height: 120,
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginRight: 10,
+    borderWidth: 1,
+    borderColor: PremiumTheme.colors.border,
+    position: 'relative'
+  },
+  adminPhotoImage: {
+    width: '100%',
+    height: '100%'
   }
 });

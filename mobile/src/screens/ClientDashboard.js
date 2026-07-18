@@ -10,7 +10,7 @@ export const ClientDashboard = () => {
   return (
     <View style={styles.container}>
       <Ionicons name="fitness-outline" size={64} color={PremiumTheme.colors.accent} style={styles.icon} />
-      <Text style={styles.welcome}>¡BIENVENIDO, SOCIO!</Text>
+      <Text style={styles.welcome}>¡BIENVENIDO, CLIENTE!</Text>
       <Text style={styles.email}>{user?.email}</Text>
       <Text style={styles.roleLabel}>ROL: CLIENTE</Text>
 

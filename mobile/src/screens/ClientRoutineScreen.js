@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../utils/api';
 import Animated, { FadeInDown, FadeInRight, useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { WorkoutDetailModal } from '../components/WorkoutDetailModal';
+import { MotiView } from 'moti';
 
 const MEAL_TIME_ORDER = ['Desayuno', 'Almuerzo', 'Cena', 'Snacks'];
 const MEAL_TIME_ICONS = {
@@ -38,7 +39,15 @@ export const ClientRoutineScreen = ({ navigation }) => {
     transform: [{ translateX: tabIndicatorLeft.value }]
   }));
 
-  const daysConfig = [\n    { num: 1, name: 'Lun', fullName: 'Lunes' },\n    { num: 2, name: 'Mar', fullName: 'Martes' },\n    { num: 3, name: 'Mié', fullName: 'Miércoles' },\n    { num: 4, name: 'Jue', fullName: 'Jueves' },\n    { num: 5, name: 'Vie', fullName: 'Viernes' },\n    { num: 6, name: 'Sáb', fullName: 'Sábado' },\n    { num: 7, name: 'Dom', fullName: 'Domingo' }\n  ];
+  const daysConfig = [
+    { num: 1, name: 'Lun', fullName: 'Lunes' },
+    { num: 2, name: 'Mar', fullName: 'Martes' },
+    { num: 3, name: 'Mié', fullName: 'Miércoles' },
+    { num: 4, name: 'Jue', fullName: 'Jueves' },
+    { num: 5, name: 'Vie', fullName: 'Viernes' },
+    { num: 6, name: 'Sáb', fullName: 'Sábado' },
+    { num: 7, name: 'Dom', fullName: 'Domingo' }
+  ];
 
   useEffect(() => {
     fetchActiveRoutine();
@@ -131,10 +140,12 @@ export const ClientRoutineScreen = ({ navigation }) => {
 
   // ── RENDER: Exercise Card ──
   const renderExerciseCard = ({ item, index }) => (
-    <Animated.View entering={FadeInDown.delay(index * 100).duration(500)} style={styles.card}>
+    <Animated.View
+      entering={FadeInDown.delay(index * 100).springify().damping(12).mass(0.9).stiffness(110)}
+    >
       <Pressable
         onPress={() => handleOpenWorkoutModal(item)}
-        style={styles.cardPressable}
+        style={[styles.card, styles.cardPressable]}
       >
         {item.workout.imageUrl ? (
           <View style={styles.cardThumbnail}>
@@ -146,7 +157,8 @@ export const ClientRoutineScreen = ({ navigation }) => {
           </View>
         )}
         <View style={styles.cardInfo}>
-          <Text style={styles.cardMuscle}>{item.workout.targetMuscle.toUpperCase()}</Text>\n          <Text style={styles.cardTitle}>{item.workout.title}</Text>
+          <Text style={styles.cardMuscle}>{item.workout.targetMuscle.toUpperCase()}</Text>
+          <Text style={styles.cardTitle}>{item.workout.title}</Text>
           <View style={styles.metricsRow}>
             <View style={styles.metricItem}>
               <Ionicons name="repeat-outline" size={14} color={PremiumTheme.colors.accent} />
@@ -167,17 +179,32 @@ export const ClientRoutineScreen = ({ navigation }) => {
 
   // ── RENDER: Meal Card ──
   const renderMealCard = (rm, index) => (
-    <Animated.View key={rm.id} entering={FadeInDown.delay(index * 80).duration(400)}>
+    <MotiView
+      key={rm.id}
+      from={{ opacity: 0, scale: 0.85 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{
+        type: 'spring',
+        damping: 12,
+        mass: 0.9,
+        stiffness: 110,
+        delay: index * 80,
+      }}
+    >
       <Pressable style={styles.mealCard} onPress={() => { setSelectedMeal(rm.food); setMealDetailVisible(true); }}>
         {rm.food.imageUrl ? (
           <View style={styles.mealThumbnail}>
             <Image source={{ uri: rm.food.imageUrl }} style={styles.mealThumbnailImage} contentFit="cover" transition={300} />
           </View>
         ) : (
-          <View style={[styles.mealThumbnail, styles.mealThumbnailPlaceholder]}>\n            <Ionicons name="restaurant-outline" size={24} color={PremiumTheme.colors.accent} />\n          </View>
+          <View style={[styles.mealThumbnail, styles.mealThumbnailPlaceholder]}>
+            <Ionicons name="restaurant-outline" size={24} color={PremiumTheme.colors.accent} />
+          </View>
         )}
         <View style={styles.mealInfo}>
-          <Text style={styles.mealName} numberOfLines={2}>{rm.food.name}</Text>\n          <Text style={styles.mealDesc} numberOfLines={1}>{rm.food.description}</Text>\n          <View style={styles.mealMeta}>
+          <Text style={styles.mealName} numberOfLines={2}>{rm.food.name}</Text>
+          <Text style={styles.mealDesc} numberOfLines={1}>{rm.food.description}</Text>
+          <View style={styles.mealMeta}>
             <Text style={styles.mealPrice}>${rm.food.price?.toFixed(2)}</Text>
             <View style={styles.mealAdvantagesRow}>
               {(rm.food.advantages || []).slice(0, 2).map((adv, i) => (
@@ -190,7 +217,7 @@ export const ClientRoutineScreen = ({ navigation }) => {
         </View>
         <Ionicons name="chevron-forward" size={18} color={PremiumTheme.colors.accent} style={{ marginLeft: 4 }} />
       </Pressable>
-    </Animated.View>
+    </MotiView>
   );
 
   // ── RENDER: Meal Detail Modal ──
@@ -263,7 +290,8 @@ export const ClientRoutineScreen = ({ navigation }) => {
                     <View style={styles.modalSection}>
                       <View style={styles.modalSectionHeader}>
                         <Ionicons name="book-outline" size={16} color={PremiumTheme.colors.accent} />
-                        <Text style={styles.modalSectionTitle}>PREPARACIÓN</Text>\n                      </View>
+                        <Text style={styles.modalSectionTitle}>PREPARACIÓN</Text>
+                      </View>
                       <Text style={styles.recipeText}>{selectedMeal.recipe}</Text>
                     </View>
                   )}

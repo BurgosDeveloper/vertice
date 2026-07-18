@@ -15,17 +15,18 @@ enum Role {
 }
 
 model User {
-  id               String       @id @default(uuid())
-  email            String       @unique
+  id               String           @id @default(uuid())
+  email            String           @unique
   password         String
-  role             Role         @default(CLIENT)
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  role             Role             @default(CLIENT)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
   profile          Profile?
-  routinesCreated  Routine[]    @relation("CreatedRoutines")
-  routinesAssigned Routine[]    @relation("AssignedRoutines")
+  routinesCreated  Routine[]        @relation("CreatedRoutines")
+  routinesAssigned Routine[]        @relation("AssignedRoutines")
   orders           Order[]
   workoutLogs      WorkoutLog[]
+  visualProgress   VisualProgress[]
 }
 
 model Profile {
@@ -88,12 +89,13 @@ model Food {
   id           String        @id @default(uuid())
   name         String
   recipe       String
-  imageUrl     String?       // Imagen de la comida/receta subida por el admin
   ingredients  String[]
   description  String
   advantages   String[]
   price        Float         @default(0.0)
   isAvailable  Boolean       @default(true)
+  category     String        @default("Otros")
+  imageUrl     String        @default("")
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   routineMeals RoutineMeal[]
@@ -107,6 +109,7 @@ model RoutineMeal {
   foodId    String
   food      Food     @relation(fields: [foodId], references: [id], onDelete: Cascade)
   mealTime  String   // Ej: "Desayuno", "Almuerzo", etc.
+  dayOfWeek Int      @default(1)
   createdAt DateTime @default(now())
 }
 
@@ -176,4 +179,15 @@ model WorkoutLog {
   sets        Int      @default(4)
   reps        Int      @default(12)
   weight      Float    @default(0.0)
+}
+
+model VisualProgress {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weight       Float
+  targetWeight Float
+  photoUrl     String
+  description  String?
+  createdAt    DateTime @default(now())
 }

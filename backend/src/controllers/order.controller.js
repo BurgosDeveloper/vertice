@@ -156,7 +156,7 @@ export const approveOrder = async (req, res) => {
     // Real-time notifications after successful transaction
     if (updatedOrder.type === 'FOOD') {
       const clientName = updatedOrder.user?.profile
-        ? `${updatedOrder.user.profile.firstName} ${updatedOrder.user.profile.lastName}`
+        ? updatedOrder.user.profile.fullName
         : updatedOrder.user?.email || 'Cliente';
 
       RealTimeEvents.notifyKitchenNewOrder({

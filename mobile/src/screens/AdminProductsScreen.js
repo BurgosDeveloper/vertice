@@ -229,45 +229,59 @@ export const AdminProductsScreen = ({ navigation }) => {
     };
 
     return (
-      <Animated.View
-        entering={FadeInDown.delay(index * 60).duration(450)}
-        style={styles.card}
-      >
-        {item.imageUrl ? (
-          <Image source={{ uri: item.imageUrl }} style={styles.cardImage} resizeMode="cover" />
-        ) : (
-          <View style={styles.cardImagePlaceholder}>
-            <Ionicons name="bag-handle-outline" size={32} color={PremiumTheme.colors.disabled} />
-          </View>
-        )}
-
-        <View style={styles.cardBody}>
-          <View style={styles.cardHeader}>
-            <View style={{ flex: 1, marginRight: 8 }}>
-              <Text style={styles.cardTitle}>{item.name}</Text>
-              <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
+      <Pressable onPress={() => openEditModal(item)}>
+        <Animated.View
+          entering={FadeInDown.delay(index * 60).duration(450)}
+          style={styles.card}
+        >
+          {item.imageUrl ? (
+            <Image source={{ uri: item.imageUrl }} style={styles.cardImage} resizeMode="cover" />
+          ) : (
+            <View style={styles.cardImagePlaceholder}>
+              <Ionicons name="bag-handle-outline" size={32} color={PremiumTheme.colors.disabled} />
             </View>
-            <View style={styles.actionRow}>
-              <Pressable style={styles.actionButton} onPress={() => openEditModal(item)}>
-                <Ionicons name="create-outline" size={20} color={PremiumTheme.colors.accent} />
-              </Pressable>
-              <Pressable style={styles.actionButton} onPress={() => handleDelete(item.id)}>
-                <Ionicons name="trash-outline" size={20} color={PremiumTheme.colors.error} />
-              </Pressable>
+          )}
+
+          <View style={styles.cardBody}>
+            <View style={styles.cardHeader}>
+              <View style={{ flex: 1, marginRight: 8 }}>
+                <Text style={styles.cardTitle}>{item.name}</Text>
+                <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
+              </View>
+              <View style={styles.actionRow}>
+                <Pressable
+                  style={styles.actionButton}
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    openEditModal(item);
+                  }}
+                >
+                  <Ionicons name="create-outline" size={20} color={PremiumTheme.colors.accent} />
+                </Pressable>
+                <Pressable
+                  style={styles.actionButton}
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    handleDelete(item.id);
+                  }}
+                >
+                  <Ionicons name="trash-outline" size={20} color={PremiumTheme.colors.error} />
+                </Pressable>
+              </View>
+            </View>
+
+            <Text style={styles.cardDescription} numberOfLines={2}>{item.description}</Text>
+
+            <View style={styles.cardFooter}>
+              <View style={[styles.stockBadge, { backgroundColor: getStockColor(item.stock) + '15' }]}>
+                <Text style={[styles.stockText, { color: getStockColor(item.stock) }]}>
+                  {isOutOfStock ? 'Agotado' : `${item.stock} en stock`}
+                </Text>
+              </View>
             </View>
           </View>
-
-          <Text style={styles.cardDescription} numberOfLines={2}>{item.description}</Text>
-
-          <View style={styles.cardFooter}>
-            <View style={[styles.stockBadge, { backgroundColor: getStockColor(item.stock) + '15' }]}>
-              <Text style={[styles.stockText, { color: getStockColor(item.stock) }]}>
-                {isOutOfStock ? 'Agotado' : `${item.stock} en stock`}
-              </Text>
-            </View>
-          </View>
-        </View>
-      </Animated.View>
+        </Animated.View>
+      </Pressable>
     );
   };
 

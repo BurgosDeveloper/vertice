@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Vertice Gym",
-    "slug": "vertice-gym",
+    "name": "Tu Gym",
+    "slug": "tu-gym",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

@@ -52,7 +52,7 @@ export const AdminTabs = () => {
           else if (route.name === 'Rutinas') iconName = 'calendar';
           else if (route.name === 'Menú') iconName = 'restaurant-outline';
           else if (route.name === 'Tienda') iconName = 'bag-handle-outline';
-          else if (route.name === 'Socios') iconName = 'person-add-outline';
+          else if (route.name === 'Clientes') iconName = 'person-add-outline';
           return <Ionicons name={iconName} size={size} color={color} />;
         }
       })}
@@ -62,7 +62,7 @@ export const AdminTabs = () => {
       <Tab.Screen name="Rutinas" component={AdminRoutinesScreen} />
       <Tab.Screen name="Menú" component={AdminFoodsScreen} />
       <Tab.Screen name="Tienda" component={AdminProductsScreen} />
-      <Tab.Screen name="Socios" component={AdminRegisterClientScreen} />
+      <Tab.Screen name="Clientes" component={AdminRegisterClientScreen} />
     </Tab.Navigator>
   );
 };

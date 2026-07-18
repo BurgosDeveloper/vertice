@@ -15,6 +15,7 @@ import {
   KeyboardAvoidingView,
   Platform
 } from 'react-native';
+import { Image as ExpoImage } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as ImagePicker from 'expo-image-picker';
@@ -40,6 +41,7 @@ export const AdminFoodsScreen = ({ navigation }) => {
   const [advantagesText, setAdvantagesText] = useState('');
   const [price, setPrice] = useState('');
   const [isAvailable, setIsAvailable] = useState(true);
+  const [category, setCategory] = useState('Almuerzo');
   
   const [imageUrl, setImageUrl] = useState('');
   const [imagePreview, setImagePreview] = useState(null);
@@ -76,6 +78,7 @@ export const AdminFoodsScreen = ({ navigation }) => {
     setAdvantagesText('');
     setPrice('');
     setIsAvailable(true);
+    setCategory('Almuerzo');
     setImageUrl('');
     setImagePreview(null);
     setErrors({});
@@ -91,6 +94,7 @@ export const AdminFoodsScreen = ({ navigation }) => {
     setAdvantagesText(food.advantages ? food.advantages.join(', ') : '');
     setPrice(food.price.toString());
     setIsAvailable(food.isAvailable !== false);
+    setCategory(food.category || 'Almuerzo');
     setImageUrl(food.imageUrl || '');
     setImagePreview(food.imageUrl || null);
     setErrors({});
@@ -191,6 +195,7 @@ export const AdminFoodsScreen = ({ navigation }) => {
       advantages,
       price: parseFloat(price),
       isAvailable,
+      category,
       imageUrl: imageUrl || imagePreview
     };
 
@@ -249,67 +254,100 @@ export const AdminFoodsScreen = ({ navigation }) => {
   };
 
   const renderFoodCard = ({ item, index }) => (
-    <Animated.View
-      entering={FadeInDown.delay(index * 60).duration(450)}
-      style={styles.card}
-    >
-      <View style={styles.cardBody}>
-        <View style={styles.cardHeader}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.cardTitle}>{item.name}</Text>
-            <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
+    <Pressable onPress={() => openEditModal(item)}>
+      <Animated.View
+        entering={FadeInDown.delay(index * 60).duration(450)}
+        style={styles.card}
+      >
+        <View style={styles.cardRow}>
+          {/* Foto del plato a la izquierda */}
+          <View style={styles.cardImageContainer}>
+            {item.imageUrl ? (
+              <ExpoImage
+                source={{ uri: item.imageUrl }}
+                style={styles.foodImageLeft}
+                contentFit="cover"
+                transition={300}
+              />
+            ) : (
+              <View style={styles.foodPlaceholderLeft}>
+                <Ionicons name="restaurant-outline" size={24} color={PremiumTheme.colors.disabled} />
+              </View>
+            )}
           </View>
-          <View style={styles.actionRow}>
-            <Pressable style={styles.actionButton} onPress={() => openEditModal(item)}>
-              <Ionicons name="create-outline" size={20} color={PremiumTheme.colors.accent} />
-            </Pressable>
-            <Pressable style={styles.actionButton} onPress={() => handleDelete(item.id)}>
-              <Ionicons name="trash-outline" size={20} color={PremiumTheme.colors.error} />
-            </Pressable>
-          </View>
-        </View>
 
-        <Text style={styles.cardDescription} numberOfLines={2}>{item.description}</Text>
-
-        <View style={styles.badgeLabelContainer}>
-          <Text style={styles.badgeLabel}>VENTAJAS:</Text>
-        </View>
-        <View style={styles.badgeContainer}>
-          {item.advantages && item.advantages.map((adv, idx) => (
-            <View key={idx} style={styles.advantageBadge}>
-              <Ionicons name="sparkles-outline" size={10} color={PremiumTheme.colors.accent} style={{ marginRight: 4 }} />
-              <Text style={styles.advantageText} numberOfLines={1}>{adv}</Text>
+          {/* Contenido a la derecha */}
+          <View style={styles.cardContentRight}>
+            <View style={styles.cardHeader}>
+              <View style={{ flex: 1, marginRight: 6 }}>
+                <Text style={styles.cardTitle}>{item.name}</Text>
+                <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
+              </View>
+              <View style={styles.actionRow}>
+                <Pressable
+                  style={styles.actionButton}
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    openEditModal(item);
+                  }}
+                >
+                  <Ionicons name="create-outline" size={20} color={PremiumTheme.colors.accent} />
+                </Pressable>
+                <Pressable
+                  style={styles.actionButton}
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    handleDelete(item.id);
+                  }}
+                >
+                  <Ionicons name="trash-outline" size={20} color={PremiumTheme.colors.error} />
+                </Pressable>
+              </View>
             </View>
-          ))}
-        </View>
 
-        <View style={styles.badgeLabelContainer}>
-          <Text style={styles.badgeLabel}>INGREDIENTES:</Text>
-        </View>
-        <Text style={styles.cardIngredients} numberOfLines={2}>
-          {item.ingredients ? item.ingredients.join(', ') : 'Ninguno'}
-        </Text>
+            <Text style={styles.cardDescription} numberOfLines={2}>{item.description}</Text>
 
-        <View style={styles.cardFooter}>
-          <View style={[
-            styles.availabilityBadge,
-            item.isAvailable ? styles.availableBg : styles.unavailableBg
-          ]}>
-            <Ionicons
-              name={item.isAvailable ? 'checkmark-circle-outline' : 'close-circle-outline'}
-              size={12}
-              color={item.isAvailable ? PremiumTheme.colors.success : PremiumTheme.colors.error}
-            />
-            <Text style={[
-              styles.availabilityText,
-              { color: item.isAvailable ? PremiumTheme.colors.success : PremiumTheme.colors.error }
-            ]}>
-              {item.isAvailable ? 'Disponible' : 'Agotado'}
+            <View style={styles.badgeLabelContainer}>
+              <Text style={styles.badgeLabel}>VENTAJAS:</Text>
+            </View>
+            <View style={styles.badgeContainer}>
+              {item.advantages && item.advantages.map((adv, idx) => (
+                <View key={idx} style={styles.advantageBadge}>
+                  <Ionicons name="sparkles-outline" size={10} color={PremiumTheme.colors.accent} style={{ marginRight: 4 }} />
+                  <Text style={styles.advantageText} numberOfLines={1}>{adv}</Text>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.badgeLabelContainer}>
+              <Text style={styles.badgeLabel}>INGREDIENTES:</Text>
+            </View>
+            <Text style={styles.cardIngredients} numberOfLines={2}>
+              {item.ingredients ? item.ingredients.join(', ') : 'Ninguno'}
             </Text>
+
+            <View style={styles.cardFooter}>
+              <View style={[
+                styles.availabilityBadge,
+                item.isAvailable ? styles.availableBg : styles.unavailableBg
+              ]}>
+                <Ionicons
+                  name={item.isAvailable ? 'checkmark-circle-outline' : 'close-circle-outline'}
+                  size={12}
+                  color={item.isAvailable ? PremiumTheme.colors.success : PremiumTheme.colors.error}
+                />
+                <Text style={[
+                  styles.availabilityText,
+                  { color: item.isAvailable ? PremiumTheme.colors.success : PremiumTheme.colors.error }
+                ]}>
+                  {item.isAvailable ? 'Disponible' : 'Agotado'}
+                </Text>
+              </View>
+            </View>
           </View>
         </View>
-      </View>
-    </Animated.View>
+      </Animated.View>
+    </Pressable>
   );
 
   return (
@@ -411,6 +449,31 @@ export const AdminFoodsScreen = ({ navigation }) => {
                 icon="cash-outline"
                 tooltipText="Precio decimal de venta al público."
               />
+
+              {/* Selector de Categoría Premium */}
+              <Text style={styles.sectionLabel}>CATEGORÍA</Text>
+              <View style={styles.categoryPillRow}>
+                {['Desayuno', 'Almuerzo', 'Cena', 'Snack'].map((cat) => {
+                  const isSelected = category === cat;
+                  return (
+                    <Pressable
+                      key={cat}
+                      onPress={() => setCategory(cat)}
+                      style={[
+                        styles.categoryPill,
+                        isSelected ? styles.categoryPillActive : styles.categoryPillInactive
+                      ]}
+                    >
+                      <Text style={[
+                        styles.categoryPillText,
+                        isSelected ? styles.categoryPillTextActive : styles.categoryPillTextInactive
+                      ]}>
+                        {cat}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
 
               <PremiumInput
                 label="DESCRIPCIÓN BREVE"
@@ -530,6 +593,34 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: PremiumTheme.colors.background
+  },
+  cardRow: {
+    flexDirection: 'row',
+    padding: PremiumTheme.spacing.md,
+  },
+  cardImageContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginRight: PremiumTheme.spacing.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.02)',
+    borderWidth: 1,
+    borderColor: 'rgba(212, 175, 55, 0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  foodImageLeft: {
+    width: '100%',
+    height: '100%',
+  },
+  foodPlaceholderLeft: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  cardContentRight: {
+    flex: 1,
   },
   header: {
     flexDirection: 'row',
@@ -885,5 +976,39 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 13,
     letterSpacing: 1
+  },
+  categoryPillRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: PremiumTheme.spacing.md,
+    marginTop: 4,
+    flexWrap: 'wrap',
+  },
+  categoryPill: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  categoryPillActive: {
+    backgroundColor: PremiumTheme.colors.accent,
+    borderColor: PremiumTheme.colors.accent,
+  },
+  categoryPillInactive: {
+    backgroundColor: 'transparent',
+    borderColor: 'rgba(212, 175, 55, 0.25)',
+  },
+  categoryPillText: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
+  },
+  categoryPillTextActive: {
+    color: '#000000',
+  },
+  categoryPillTextInactive: {
+    color: PremiumTheme.colors.accent,
   }
 });

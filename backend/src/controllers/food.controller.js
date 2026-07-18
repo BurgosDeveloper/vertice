@@ -1,10 +1,10 @@
 import prisma from '../config/db.js';
 
 export const createFood = async (req, res) => {
-  const { name, recipe, ingredients, description, advantages, price, isAvailable } = req.body;
+  const { name, recipe, ingredients, description, advantages, price, isAvailable, category, imageUrl } = req.body;
   try {
     const food = await prisma.food.create({
-      data: { name, recipe, ingredients, description, advantages, price, isAvailable }
+      data: { name, recipe, ingredients, description, advantages, price, isAvailable, category, imageUrl }
     });
     return res.status(201).json({ status: 'success', data: food });
   } catch (error) {
@@ -43,7 +43,7 @@ export const getFoodById = async (req, res) => {
 
 export const updateFood = async (req, res) => {
   const { id } = req.params;
-  const { name, recipe, ingredients, description, advantages, price, isAvailable } = req.body;
+  const { name, recipe, ingredients, description, advantages, price, isAvailable, category, imageUrl } = req.body;
   try {
     const existing = await prisma.food.findUnique({ where: { id } });
     if (!existing) {
@@ -51,7 +51,7 @@ export const updateFood = async (req, res) => {
     }
     const updated = await prisma.food.update({
       where: { id },
-      data: { name, recipe, ingredients, description, advantages, price, isAvailable }
+      data: { name, recipe, ingredients, description, advantages, price, isAvailable, category, imageUrl }
     });
     return res.status(200).json({ status: 'success', data: updated });
   } catch (error) {

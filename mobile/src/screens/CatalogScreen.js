@@ -80,6 +80,11 @@ const FoodCard = ({ item, index, onAdd, onPress }) => {
           />
           <View style={styles.foodCardMiddle}>
             <Text style={styles.foodName} numberOfLines={1}>{item.name}</Text>
+            {item.description ? (
+              <Text style={styles.foodDescription} numberOfLines={2}>
+                {item.description}
+              </Text>
+            ) : null}
             
             <View style={styles.foodAdvantagesRow}>
               {item.advantages && item.advantages.slice(0, 2).map((adv, idx) => (
@@ -118,7 +123,7 @@ const FoodCard = ({ item, index, onAdd, onPress }) => {
 };
 
 // ── Tarjeta de Producto ──
-const ProductCard = ({ item, index, onAdd }) => {
+const ProductCard = ({ item, index, onAdd, onPress }) => {
   const buttonScale = useSharedValue(1);
   const [showToast, setShowToast] = useState(false);
   const isOutOfStock = item.stock === 0;
@@ -151,49 +156,54 @@ const ProductCard = ({ item, index, onAdd }) => {
   };
 
   return (
-    <Animated.View
-      entering={FadeInDown.duration(400).delay(index * 80).springify().damping(14)}
-      layout={Layout.springify()}
-      style={styles.productCard}
-    >
-      {/* Image area */}
-      {item.imageUrl ? (
-        <Image source={{ uri: item.imageUrl }} style={styles.productImage} resizeMode="cover" />
-      ) : (
-        <View style={styles.productImagePlaceholder}>
-          <Ionicons name="image-outline" size={36} color={PremiumTheme.colors.disabled} />
-        </View>
-      )}
+    <Pressable onPress={() => onPress && onPress(item)}>
+      <Animated.View
+        entering={FadeInDown.duration(400).delay(index * 80).springify().damping(14)}
+        layout={Layout.springify()}
+        style={styles.productCard}
+      >
+        {/* Image area */}
+        {item.imageUrl ? (
+          <Image source={{ uri: item.imageUrl }} style={styles.productImage} resizeMode="cover" />
+        ) : (
+          <View style={styles.productImagePlaceholder}>
+            <Ionicons name="image-outline" size={36} color={PremiumTheme.colors.disabled} />
+          </View>
+        )}
 
-      <View style={styles.productInfo}>
-        <Text style={styles.productName} numberOfLines={1}>{item.name}</Text>
-        <Text style={styles.productDescription} numberOfLines={2}>{item.description}</Text>
-        <View style={styles.productBottom}>
-          <Text style={styles.productPrice}>${item.price.toFixed(2)}</Text>
-          <View style={[styles.stockBadge, { backgroundColor: getStockColor(item.stock) + '18' }]}>
-            <Text style={[styles.stockText, { color: getStockColor(item.stock) }]}>
-              {getStockLabel(item.stock)}
-            </Text>
+        <View style={styles.productInfo}>
+          <Text style={styles.productName} numberOfLines={1}>{item.name}</Text>
+          <Text style={styles.productDescription} numberOfLines={2}>{item.description}</Text>
+          <View style={styles.productBottom}>
+            <Text style={styles.productPrice}>${item.price.toFixed(2)}</Text>
+            <View style={[styles.stockBadge, { backgroundColor: getStockColor(item.stock) + '18' }]}>
+              <Text style={[styles.stockText, { color: getStockColor(item.stock) }]}>
+                {getStockLabel(item.stock)}
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
 
-      {/* Add button */}
-      <View style={styles.productAddArea}>
-        <AnimatedPressable
-          onPress={handleAdd}
-          style={[
-            styles.addButton,
-            isOutOfStock && styles.addButtonDisabled,
-            animatedButtonStyle,
-          ]}
-          disabled={isOutOfStock}
-        >
-          <Ionicons name="add" size={22} color={isOutOfStock ? PremiumTheme.colors.disabled : '#000'} />
-        </AnimatedPressable>
-        <AddedToast visible={showToast} />
-      </View>
-    </Animated.View>
+        {/* Add button */}
+        <View style={styles.productAddArea}>
+          <AnimatedPressable
+            onPress={(e) => {
+              e.stopPropagation();
+              handleAdd();
+            }}
+            style={[
+              styles.addButton,
+              isOutOfStock && styles.addButtonDisabled,
+              animatedButtonStyle,
+            ]}
+            disabled={isOutOfStock}
+          >
+            <Ionicons name="add" size={22} color={isOutOfStock ? PremiumTheme.colors.disabled : '#000'} />
+          </AnimatedPressable>
+          <AddedToast visible={showToast} />
+        </View>
+      </Animated.View>
+    </Pressable>
   );
 };
 
@@ -206,9 +216,16 @@ export const CatalogScreen = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  // Category Filter state
+  const [selectedCategory, setSelectedCategory] = useState('Todos');
+
   // Detail Modal state
   const [selectedFood, setSelectedFood] = useState(null);
   const [detailModalVisible, setDetailModalVisible] = useState(false);
+
+  // Product Detail Modal state
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [productModalVisible, setProductModalVisible] = useState(false);
 
   // Animated tab underline
   const tabUnderlineX = useSharedValue(0);
@@ -242,6 +259,7 @@ export const CatalogScreen = () => {
   const switchTab = (index) => {
     setActiveTab(index);
     tabUnderlineX.value = withTiming(index * TAB_WIDTH, { duration: 280 });
+    setSelectedCategory('Todos'); // Reset filter on tab switch
   };
 
   const handleAddFood = (food) => {
@@ -273,7 +291,15 @@ export const CatalogScreen = () => {
   );
 
   const renderProductItem = ({ item, index }) => (
-    <ProductCard item={item} index={index} onAdd={handleAddProduct} />
+    <ProductCard
+      item={item}
+      index={index}
+      onAdd={handleAddProduct}
+      onPress={(product) => {
+        setSelectedProduct(product);
+        setProductModalVisible(true);
+      }}
+    />
   );
 
   const EmptyState = ({ type }) => (
@@ -293,6 +319,10 @@ export const CatalogScreen = () => {
       </Text>
     </View>
   );
+
+  const filteredFoods = selectedCategory === 'Todos'
+    ? foods
+    : foods.filter(f => f.category && f.category.toLowerCase() === selectedCategory.toLowerCase());
 
   return (
     <View style={styles.container}>
@@ -341,14 +371,46 @@ export const CatalogScreen = () => {
           <Text style={styles.loadingText}>Cargando catálogo...</Text>
         </View>
       ) : activeTab === 0 ? (
-        <FlatList
-          data={foods}
-          keyExtractor={(item) => item.id}
-          renderItem={renderFoodItem}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-          ListEmptyComponent={<EmptyState type="food" />}
-        />
+        <View style={{ flex: 1 }}>
+          {/* Category Selector Bar */}
+          <View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.categoryScroll}
+              contentContainerStyle={{ paddingHorizontal: PremiumTheme.spacing.md }}
+            >
+              {['Todos', 'Desayuno', 'Almuerzo', 'Cena', 'Snack'].map((cat) => {
+                const isSelected = selectedCategory === cat;
+                return (
+                  <Pressable
+                    key={cat}
+                    onPress={() => setSelectedCategory(cat)}
+                    style={[
+                      styles.categoryPill,
+                      isSelected && styles.categoryPillActive
+                    ]}
+                  >
+                    <Text style={[
+                      styles.categoryPillText,
+                      isSelected && styles.categoryPillTextActive
+                    ]}>
+                      {cat}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+          <FlatList
+            data={filteredFoods}
+            keyExtractor={(item) => item.id}
+            renderItem={renderFoodItem}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContent}
+            ListEmptyComponent={<EmptyState type="food" />}
+          />
+        </View>
       ) : (
         <FlatList
           data={products}
@@ -387,17 +449,24 @@ export const CatalogScreen = () => {
                 transition={300}
               />
 
-              {/* Price & Availability */}
+              {/* Price, Category & Availability */}
               <View style={styles.modalInfoRow}>
                 <Text style={styles.modalFoodPrice}>
                   ${selectedFood?.price?.toFixed(2)}
                 </Text>
-                {selectedFood?.isAvailable && (
-                  <View style={styles.modalAvailableBadge}>
-                    <Ionicons name="checkmark-circle" size={12} color={PremiumTheme.colors.success} />
-                    <Text style={styles.modalAvailableText}>Disponible</Text>
-                  </View>
-                )}
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {selectedFood?.category && (
+                    <View style={styles.modalCategoryBadge}>
+                      <Text style={styles.modalCategoryText}>{selectedFood.category.toUpperCase()}</Text>
+                    </View>
+                  )}
+                  {selectedFood?.isAvailable && (
+                    <View style={styles.modalAvailableBadge}>
+                      <Ionicons name="checkmark-circle" size={12} color={PremiumTheme.colors.success} />
+                      <Text style={styles.modalAvailableText}>Disponible</Text>
+                    </View>
+                  )}
+                </View>
               </View>
 
               {/* Description */}
@@ -412,12 +481,12 @@ export const CatalogScreen = () => {
                 {selectedFood?.recipe}
               </Text>
 
-              {/* Ingredients (Ordered List) */}
+              {/* Ingredients (Ordered List with Premium Icons) */}
               <Text style={styles.modalSectionLabel}>INGREDIENTES</Text>
               {selectedFood?.ingredients && selectedFood.ingredients.length > 0 ? (
                 selectedFood.ingredients.map((ing, idx) => (
                   <View key={idx} style={styles.ingredientListItem}>
-                    <Text style={styles.ingredientNumber}>{idx + 1}. </Text>
+                    <Ionicons name="nutrition-outline" size={14} color={PremiumTheme.colors.accent} style={{ marginRight: 8, marginTop: 2 }} />
                     <Text style={styles.ingredientText}>{ing}</Text>
                   </View>
                 ))
@@ -449,6 +518,105 @@ export const CatalogScreen = () => {
               >
                 <Ionicons name="cart-outline" size={20} color="#000" style={{ marginRight: 8 }} />
                 <Text style={styles.modalAddButtonText}>AGREGAR AL CARRITO</Text>
+              </Pressable>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── Modal de Detalle de Producto ── */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={productModalVisible}
+        onRequestClose={() => setProductModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle} numberOfLines={1}>
+                {selectedProduct?.name?.toUpperCase()}
+              </Text>
+              <Pressable onPress={() => setProductModalVisible(false)} style={styles.modalCloseButton}>
+                <Ionicons name="close" size={24} color={PremiumTheme.colors.textPrimary} />
+              </Pressable>
+            </View>
+
+            <ScrollView style={styles.modalFormContainer} showsVerticalScrollIndicator={false}>
+              {/* Product Image */}
+              {selectedProduct?.imageUrl ? (
+                <Image
+                  source={{ uri: selectedProduct.imageUrl }}
+                  style={styles.modalFoodImage}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View style={[styles.productImagePlaceholder, { height: 200, borderRadius: 12, marginBottom: 16 }]}>
+                  <Ionicons name="image-outline" size={52} color={PremiumTheme.colors.disabled} />
+                </View>
+              )}
+
+              {/* Price & Stock */}
+              <View style={styles.modalInfoRow}>
+                <Text style={styles.modalFoodPrice}>
+                  ${selectedProduct?.price?.toFixed(2)}
+                </Text>
+                
+                <View style={[
+                  styles.stockBadge,
+                  {
+                    backgroundColor: (selectedProduct?.stock === 0
+                      ? PremiumTheme.colors.error
+                      : selectedProduct?.stock <= 5
+                        ? '#FFB74D'
+                        : PremiumTheme.colors.success) + '18',
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                  }
+                ]}>
+                  <Text style={[
+                    styles.stockText,
+                    {
+                      color: selectedProduct?.stock === 0
+                        ? PremiumTheme.colors.error
+                        : selectedProduct?.stock <= 5
+                          ? '#FFB74D'
+                          : PremiumTheme.colors.success,
+                      fontSize: 12,
+                    }
+                  ]}>
+                    {selectedProduct?.stock === 0
+                      ? 'Agotado'
+                      : selectedProduct?.stock <= 5
+                        ? `Quedan ${selectedProduct.stock}`
+                        : `${selectedProduct?.stock} disponibles`}
+                  </Text>
+                </View>
+              </View>
+
+              {/* Description */}
+              <Text style={styles.modalSectionLabel}>DESCRIPCIÓN DETALLADA</Text>
+              <Text style={styles.modalFoodDescription}>
+                {selectedProduct?.description}
+              </Text>
+
+              <View style={{ height: 20 }} />
+
+              {/* Add to Cart Button */}
+              <Pressable
+                style={[styles.modalAddButton, selectedProduct?.stock === 0 && styles.modalAddButtonDisabled]}
+                disabled={selectedProduct?.stock === 0}
+                onPress={() => {
+                  if (selectedProduct) {
+                    handleAddProduct(selectedProduct);
+                    setProductModalVisible(false);
+                  }
+                }}
+              >
+                <Ionicons name="cart-outline" size={20} color="#000" style={{ marginRight: 8 }} />
+                <Text style={styles.modalAddButtonText}>
+                  {selectedProduct?.stock === 0 ? 'AGOTADO' : 'AGREGAR AL CARRITO'}
+                </Text>
               </Pressable>
             </ScrollView>
           </View>
@@ -822,6 +990,47 @@ const styles = StyleSheet.create({
     color: PremiumTheme.colors.success,
     fontSize: 12,
     fontWeight: 'bold',
+  },
+  modalCategoryBadge: {
+    backgroundColor: 'rgba(212, 175, 55, 0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(212, 175, 55, 0.25)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  modalCategoryText: {
+    color: PremiumTheme.colors.accent,
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  categoryScroll: {
+    marginBottom: PremiumTheme.spacing.md,
+    height: 44,
+  },
+  categoryPill: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(212, 175, 55, 0.25)',
+    marginRight: 8,
+    height: 34,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  categoryPillActive: {
+    backgroundColor: PremiumTheme.colors.accent,
+    borderColor: PremiumTheme.colors.accent,
+  },
+  categoryPillText: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: PremiumTheme.colors.accent,
+    letterSpacing: 0.5,
+  },
+  categoryPillTextActive: {
+    color: '#000000',
   },
   modalSectionLabel: {
     color: PremiumTheme.colors.accent,

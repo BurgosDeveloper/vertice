@@ -125,20 +125,6 @@ export const LoginScreen = ({ navigation }) => {
     setLoading(true);
 
     try {
-      if (email === 'admin@gym.com' && password === 'admin1234') {
-        await login('mock-jwt-admin-token', { id: 'admin-id', email, role: 'ADMIN' });
-        setLoading(false);
-        return;
-      } else if (email === 'kitchen@gym.com' && password === 'kitchen1234') {
-        await login('mock-jwt-kitchen-token', { id: 'kitchen-id', email, role: 'KITCHEN' });
-        setLoading(false);
-        return;
-      } else if (email === 'client@gym.com' && password === 'client1234') {
-        await login('mock-jwt-client-token', { id: 'client-id', email, role: 'CLIENT' });
-        setLoading(false);
-        return;
-      }
-
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 4000); // Límite de 4 segundos
 
@@ -160,8 +146,8 @@ export const LoginScreen = ({ navigation }) => {
       }
     } catch (err) {
       Alert.alert(
-        'Modo Demo Local',
-        'No se pudo conectar al servidor backend. Se utilizaron credenciales de demostración.\n\nPrueba con:\n- Cliente: client@gym.com / client1234\n- Admin: admin@gym.com / admin1234\n- Cocina: kitchen@gym.com / kitchen1234'
+        'Error de Conexión',
+        'No se pudo establecer conexión con el servidor. Verifique su red e intente nuevamente.'
       );
     } finally {
       setLoading(false);
@@ -185,9 +171,9 @@ export const LoginScreen = ({ navigation }) => {
           
           <View style={styles.brandContainer}>
             {/* Pulsating Neon Shadow Layer */}
-            <Animated.Text style={[styles.brandGlow, animatedGlow]}>VÉRTICE</Animated.Text>
+            <Animated.Text style={[styles.brandGlow, animatedGlow]}>TU GYM</Animated.Text>
             {/* Foreground Solid White Layer */}
-            <Text style={styles.brand}>VÉRTICE</Text>
+            <Text style={styles.brand}>TU GYM</Text>
           </View>
 
           <View style={styles.dividerContainer}>

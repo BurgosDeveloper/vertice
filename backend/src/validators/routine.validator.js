@@ -34,5 +34,6 @@ export const logWorkoutSchema = z.object({
 
 export const addMealToRoutineSchema = z.object({
   foodId: z.string().uuid({ message: 'ID de comida inválido.' }),
-  mealTime: z.enum(['Desayuno', 'Almuerzo', 'Cena', 'Snacks'], { message: 'Horario de comida inválido.' })
+  mealTime: z.enum(['Desayuno', 'Almuerzo', 'Cena', 'Snacks'], { message: 'Horario de comida inválido.' }),
+  dayOfWeek: z.number().int().min(1).max(7).optional().default(1)
 });

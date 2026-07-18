@@ -1,17 +1,53 @@
 import prisma from '../config/db.js';
 
 export const createRoutine = async (req, res) => {
-  const { name, description, isTemplate, clientId } = req.body;
+  const { name, description, isTemplate, clientId, workouts, meals, routineWorkouts, routineMeals } = req.body;
+  const finalWorkouts = workouts || routineWorkouts;
+  const finalMeals = meals || routineMeals;
   try {
-    const routine = await prisma.routine.create({
-      data: {
-        name,
-        description,
-        isTemplate,
-        assignedUserId: clientId || null,
-        creatorId: req.user.id
+    const routine = await prisma.$transaction(async (tx) => {
+      const created = await tx.routine.create({
+        data: {
+          name,
+          description,
+          isTemplate,
+          assignedUserId: clientId || null,
+          creatorId: req.user.id
+        }
+      });
+
+      if (finalWorkouts && finalWorkouts.length > 0) {
+        await tx.routineWorkout.createMany({
+          data: finalWorkouts.map(w => ({
+            routineId: created.id,
+            workoutId: w.workoutId,
+            dayOfWeek: parseInt(w.dayOfWeek),
+            sets: parseInt(w.sets) || 4,
+            reps: String(w.reps) || "12"
+          }))
+        });
       }
+
+      if (finalMeals && finalMeals.length > 0) {
+        await tx.routineMeal.createMany({
+          data: finalMeals.map(m => ({
+            routineId: created.id,
+            foodId: m.foodId,
+            mealTime: m.mealTime,
+            dayOfWeek: m.dayOfWeek ? parseInt(m.dayOfWeek) : 1
+          }))
+        });
+      }
+
+      return await tx.routine.findUnique({
+        where: { id: created.id },
+        include: {
+          routineWorkouts: { include: { workout: true } },
+          routineMeals: { include: { food: true } }
+        }
+      });
     });
+
     return res.status(201).json({ status: 'success', data: routine });
   } catch (error) {
     console.error('Error creating routine:', error);
@@ -178,7 +214,8 @@ export const assignTemplateToClient = async (req, res) => {
         const clonedMeals = template.routineMeals.map(m => ({
           routineId: cloned.id,
           foodId: m.foodId,
-          mealTime: m.mealTime
+          mealTime: m.mealTime,
+          dayOfWeek: m.dayOfWeek
         }));
 
         await tx.routineMeal.createMany({
@@ -403,7 +440,7 @@ export const getProgressStats = async (req, res) => {
 
 export const addMealToRoutine = async (req, res) => {
   const { id } = req.params;
-  const { foodId, mealTime } = req.body;
+  const { foodId, mealTime, dayOfWeek } = req.body;
 
   try {
     const routine = await prisma.routine.findUnique({ where: { id } });
@@ -420,7 +457,8 @@ export const addMealToRoutine = async (req, res) => {
       data: {
         routineId: id,
         foodId,
-        mealTime
+        mealTime,
+        dayOfWeek: dayOfWeek ? parseInt(dayOfWeek) : 1
       },
       include: { food: true }
     });

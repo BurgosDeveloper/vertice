@@ -142,7 +142,7 @@ export const getClients = async (req, res) => {
       data: clients.map(c => ({
         id: c.id,
         email: c.email,
-        fullName: c.profile?.fullName || 'Socio Sin Nombre',
+        fullName: c.profile?.fullName || 'Cliente Sin Nombre',
         profile: c.profile,
         routines: c.routinesAssigned
       }))
@@ -164,7 +164,7 @@ export const updateClient = async (req, res) => {
     });
 
     if (!user || user.role !== 'CLIENT') {
-      return res.status(404).json({ status: 'error', message: 'Socio no encontrado.' });
+      return res.status(404).json({ status: 'error', message: 'Cliente no encontrado.' });
     }
 
     // Update password if provided
@@ -199,7 +199,7 @@ export const updateClient = async (req, res) => {
     });
   } catch (error) {
     console.error('Error updating client:', error);
-    return res.status(500).json({ status: 'error', message: 'Error interno al actualizar el socio.' });
+    return res.status(500).json({ status: 'error', message: 'Error interno al actualizar el cliente.' });
   }
 };
 
@@ -210,17 +210,17 @@ export const deleteClient = async (req, res) => {
     const user = await prisma.user.findUnique({ where: { id } });
 
     if (!user || user.role !== 'CLIENT') {
-      return res.status(404).json({ status: 'error', message: 'Socio no encontrado.' });
+      return res.status(404).json({ status: 'error', message: 'Cliente no encontrado.' });
     }
 
     await prisma.user.delete({ where: { id } });
 
     return res.status(200).json({
       status: 'success',
-      message: 'Socio eliminado correctamente del sistema.'
+      message: 'Cliente eliminado correctamente del sistema.'
     });
   } catch (error) {
     console.error('Error deleting client:', error);
-    return res.status(500).json({ status: 'error', message: 'Error interno al eliminar el socio.' });
+    return res.status(500).json({ status: 'error', message: 'Error interno al eliminar el cliente.' });
   }
 };

@@ -8,6 +8,7 @@ import uploadRoutes from './routes/upload.routes.js';
 import foodRoutes from './routes/food.routes.js';
 import productRoutes from './routes/product.routes.js';
 import orderRoutes from './routes/order.routes.js';
+import visualProgressRoutes from './routes/visualProgress.routes.js';
 import { RealTimeEvents } from './services/eventEmitter.service.js';
 
 dotenv.config();
@@ -26,6 +27,7 @@ app.use('/upload', uploadRoutes);
 app.use('/foods', foodRoutes);
 app.use('/products', productRoutes);
 app.use('/orders', orderRoutes);
+app.use('/progress', visualProgressRoutes);
 
 // Health check
 app.get('/health', (req, res) => {

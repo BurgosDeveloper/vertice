@@ -1,6 +1,10 @@
 import { Platform, NativeModules } from 'react-native';
 
 export const getApiUrl = () => {
+  if (process.env.EXPO_PUBLIC_API_URL) {
+    return process.env.EXPO_PUBLIC_API_URL;
+  }
+
   // 1. Intentar obtener el host del stack trace (muy fiable en desarrollo con Metro)
   try {
     const stack = new Error().stack || '';
@@ -42,236 +46,49 @@ export const getApiUrl = () => {
 export const API_URL = getApiUrl();
 
 // Client-side mock database for seamless demo mode
-let mockWorkouts = [
-  {
-    id: 'mock-workout-1',
-    title: 'Sentadillas con Barra',
-    description: 'Mantener la espalda recta, descender rompiendo el paralelo e impulsar desde los talones.',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-    imageUrl: 'https://images.unsplash.com/photo-1566241142559-40e1dab266c6?w=1080&h=1080&fit=crop',
-    advantages: ['Fortalece piernas', 'Desarrollo del core', 'Estabilidad articular'],
-    targetMuscle: 'Cuádriceps'
-  },
-  {
-    id: 'mock-workout-2',
-    title: 'Press de Banca Plano',
-    description: 'Bajar la barra al pecho de forma controlada y empujar hacia arriba buscando empuje vertical.',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-    imageUrl: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=1080&h=1080&fit=crop',
-    advantages: ['Hipertrofia pectoral', 'Fuerza tríceps', 'Estabilidad hombros'],
-    targetMuscle: 'Pecho / Pectorales'
-  },
-  {
-    id: 'mock-workout-3',
-    title: 'Dominadas Pronas',
-    description: 'Colgarse de la barra y traccionar hasta pasar la barbilla, controlando la fase excéntrica.',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-    imageUrl: 'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?w=1080&h=1080&fit=crop',
-    advantages: ['Espalda ancha', 'Fuerza de agarre', 'Desarrollo bíceps'],
-    targetMuscle: 'Espalda / Dorsales'
-  }
-];
+let mockWorkouts = [];
 
-let mockRoutines = [
-  {
-    id: 'mock-routine-1',
-    name: 'Fuerza Explosiva A',
-    description: 'Rutina de pierna y pecho para desarrollo de fuerza explosiva.',
-    isTemplate: true,
-    routineWorkouts: [
-      {
-        id: 'mock-rw-1',
-        workoutId: 'mock-workout-1',
-        dayOfWeek: 1, // Lunes
-        sets: 4,
-        reps: '10',
-        workout: {
-          id: 'mock-workout-1',
-          title: 'Sentadillas con Barra',
-          description: 'Mantener la espalda recta, descender rompiendo el paralelo e impulsar desde los talones.',
-          videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-          imageUrl: 'https://images.unsplash.com/photo-1566241142559-40e1dab266c6?w=1080&h=1080&fit=crop',
-          advantages: ['Fortalece piernas', 'Desarrollo del core'],
-          targetMuscle: 'Cuádriceps'
-        }
-      },
-      {
-        id: 'mock-rw-2',
-        workoutId: 'mock-workout-2',
-        dayOfWeek: 1, // Lunes
-        sets: 4,
-        reps: '12',
-        workout: {
-          id: 'mock-workout-2',
-          title: 'Press de Banca Plano',
-          description: 'Bajar la barra al pecho de forma controlada y empujar hacia arriba buscando empuje vertical.',
-          videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-          imageUrl: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=1080&h=1080&fit=crop',
-          advantages: ['Hipertrofia pectoral', 'Fuerza tríceps'],
-          targetMuscle: 'Pecho / Pectorales'
-        }
-      },
-      {
-        id: 'mock-rw-3',
-        workoutId: 'mock-workout-3',
-        dayOfWeek: 3, // Miércoles
-        sets: 3,
-        reps: 'Al fallo',
-        workout: {
-          id: 'mock-workout-3',
-          title: 'Dominadas Pronas',
-          description: 'Colgarse de la barra y traccionar hasta pasar la barbilla, controlando la fase excéntrica.',
-          videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-          imageUrl: 'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?w=1080&h=1080&fit=crop',
-          advantages: ['Espalda ancha', 'Fuerza de agarre'],
-          targetMuscle: 'Espalda / Dorsales'
-        }
-      }
-    ],
-    routineMeals: [
-      {
-        id: 'mock-rm-1',
-        foodId: 'mock-food-1',
-        mealTime: 'Desayuno',
-        food: { id: 'mock-food-1', name: 'Pechuga a la Plancha con Arroz Integral', imageUrl: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=400&h=400&fit=crop', description: 'Alto en proteínas, bajo en grasas. Ideal post-entrenamiento para recuperación muscular.', advantages: ['Alto en proteínas', 'Bajo en grasas', 'Carbohidratos complejos'], price: 12.50, recipe: 'Pechuga de pollo sellada con especias mediterráneas, acompañada de arroz integral y vegetales al vapor.', ingredients: ['Pechuga de pollo', 'Arroz integral', 'Brócoli', 'Aceite de oliva', 'Especias'] }
-      },
-      {
-        id: 'mock-rm-2',
-        foodId: 'mock-food-2',
-        mealTime: 'Almuerzo',
-        food: { id: 'mock-food-2', name: 'Bowl de Salmón y Quinoa', imageUrl: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=400&h=400&fit=crop', description: 'Rico en Omega-3 y aminoácidos esenciales. Perfecto para desarrollo muscular.', advantages: ['Rico en Omega-3', 'Proteína completa', 'Grasas saludables'], price: 18.00, recipe: 'Salmón a la parrilla sobre cama de quinoa tricolor con aguacate y semillas de chía.', ingredients: ['Salmón fresco', 'Quinoa tricolor', 'Aguacate', 'Semillas de chía', 'Limón'] }
-      },
-      {
-        id: 'mock-rm-3',
-        foodId: 'mock-food-4',
-        mealTime: 'Snacks',
-        food: { id: 'mock-food-4', name: 'Batido Proteico de Frutas', imageUrl: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=400&h=400&fit=crop', description: 'Bebida energética post-workout. 35g de proteína por porción.', advantages: ['35g proteína', 'Energía rápida', 'Recuperación muscular'], price: 7.00, recipe: 'Batido de whey protein con banana, fresas, leche de almendras y mantequilla de maní.', ingredients: ['Whey protein', 'Banana', 'Fresas', 'Leche de almendras', 'Mantequilla de maní'] }
-      },
-      {
-        id: 'mock-rm-4',
-        foodId: 'mock-food-3',
-        mealTime: 'Cena',
-        food: { id: 'mock-food-3', name: 'Wrap de Pollo Caesar', imageUrl: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=400&h=400&fit=crop', description: 'Snack balanceado y práctico. Ideal para comer rápido sin sacrificar nutrientes.', advantages: ['Portátil', 'Balanceado', 'Rica en fibra'], price: 9.50, recipe: 'Tortilla integral rellena de pollo grillado, lechuga romana, parmesano y aderezo Caesar ligero.', ingredients: ['Tortilla integral', 'Pollo grillado', 'Lechuga romana', 'Parmesano', 'Aderezo Caesar light'] }
-      }
-    ]
-  }
-];
+let mockRoutines = [];
 
-let mockClients = [
-  { id: 'mock-client-1', email: 'client@gym.com', fullName: 'Juan Perez (Demo)', profile: { fullName: 'Juan Perez (Demo)', phone: '8091234567', age: 28, weight: 82, height: 178, profilePictureUrl: null } },
-  { id: 'mock-client-2', email: 'maria@gym.com', fullName: 'Maria Lopez (Demo)', profile: { fullName: 'Maria Lopez (Demo)', phone: '8097654321', age: 25, weight: 62, height: 165, profilePictureUrl: null } }
-];
+let mockClients = [];
 
-let mockLogs = [
-  {
-    id: 'mock-log-1',
-    workoutId: 'mock-workout-1',
-    sets: 4,
-    reps: 10,
-    weight: 80,
-    completedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
-  },
-  {
-    id: 'mock-log-2',
-    workoutId: 'mock-workout-2',
-    sets: 4,
-    reps: 12,
-    weight: 60,
-    completedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString()
-  }
-];
+let mockLogs = [];
 
-let mockFoods = [
-  {
-    id: 'mock-food-1',
-    name: 'Pechuga a la Plancha con Arroz Integral',
-    recipe: 'Pechuga de pollo sellada con especias mediterráneas, acompañada de arroz integral y vegetales al vapor.',
-    ingredients: ['Pechuga de pollo', 'Arroz integral', 'Brócoli', 'Aceite de oliva', 'Especias'],
-    description: 'Alto en proteínas, bajo en grasas. Ideal post-entrenamiento para recuperación muscular.',
-    advantages: ['Alto en proteínas', 'Bajo en grasas', 'Carbohidratos complejos'],
-    price: 12.50,
-    isAvailable: true,
-    imageUrl: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?w=400&h=400&fit=crop'
-  },
-  {
-    id: 'mock-food-2',
-    name: 'Bowl de Salmón y Quinoa',
-    recipe: 'Salmón a la parrilla sobre cama de quinoa tricolor con aguacate y semillas de chía.',
-    ingredients: ['Salmón fresco', 'Quinoa tricolor', 'Aguacate', 'Semillas de chía', 'Limón'],
-    description: 'Rico en Omega-3 y aminoácidos esenciales. Perfecto para desarrollo muscular.',
-    advantages: ['Rico en Omega-3', 'Proteína completa', 'Grasas saludables'],
-    price: 18.00,
-    isAvailable: true,
-    imageUrl: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=400&h=400&fit=crop'
-  },
-  {
-    id: 'mock-food-3',
-    name: 'Wrap de Pollo Caesar',
-    recipe: 'Tortilla integral rellena de pollo grillado, lechuga romana, parmesano y aderezo Caesar ligero.',
-    ingredients: ['Tortilla integral', 'Pollo grillado', 'Lechuga romana', 'Parmesano', 'Aderezo Caesar light'],
-    description: 'Snack balanceado y práctico. Ideal para comer rápido sin sacrificar nutrientes.',
-    advantages: ['Portátil', 'Balanceado', 'Rica en fibra'],
-    price: 9.50,
-    isAvailable: true,
-    imageUrl: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=400&h=400&fit=crop'
-  },
-  {
-    id: 'mock-food-4',
-    name: 'Batido Proteico de Frutas',
-    recipe: 'Batido de whey protein con banana, fresas, leche de almendras y mantequilla de maní.',
-    ingredients: ['Whey protein', 'Banana', 'Fresas', 'Leche de almendras', 'Mantequilla de maní'],
-    description: 'Bebida energética post-workout. 35g de proteína por porción.',
-    advantages: ['35g proteína', 'Energía rápida', 'Recuperación muscular'],
-    price: 7.00,
-    isAvailable: true,
-    imageUrl: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?w=400&h=400&fit=crop'
-  }
-];
+let mockFoods = [];
 
-let mockProducts = [
-  {
-    id: 'mock-product-1',
-    name: 'Whey Protein Gold Standard 2lb',
-    description: 'Proteína de suero de leche premium con 24g de proteína por servicio. Sabor chocolate.',
-    price: 45.00,
-    stock: 15,
-    imageUrl: 'https://images.unsplash.com/photo-1593095948071-474c5cc2c658?w=400&h=400&fit=crop'
-  },
-  {
-    id: 'mock-product-2',
-    name: 'Creatina Monohidratada 500g',
-    description: 'Creatina micronizada de alta pureza. Mejora rendimiento y fuerza muscular.',
-    price: 28.00,
-    stock: 8,
-    imageUrl: 'https://images.unsplash.com/photo-1579722821273-0f6c7d44362f?w=400&h=400&fit=crop'
-  },
-  {
-    id: 'mock-product-3',
-    name: 'Camiseta Vértice Training Pro',
-    description: 'Camiseta técnica de entrenamiento con tejido DryFit. Negra con logo dorado.',
-    price: 35.00,
-    stock: 3,
-    imageUrl: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop'
-  },
-  {
-    id: 'mock-product-4',
-    name: 'Shaker Premium 700ml',
-    description: 'Vaso mezclador con sistema de espiral anti-grumos. Negro mate con tapa dorada.',
-    price: 15.00,
-    stock: 20,
-    imageUrl: 'https://images.unsplash.com/photo-1594381898411-846e7d193883?w=400&h=400&fit=crop'
-  },
-  {
-    id: 'mock-product-5',
-    name: 'Guantes de Entrenamiento',
-    description: 'Guantes de cuero sintético con muñequera ajustable. Protección premium para levantamiento.',
-    price: 22.00,
-    stock: 0,
-    imageUrl: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=400&h=400&fit=crop'
-  }
-];
+let mockProducts = [];
 
 let mockOrders = [];
+
+let mockVisualProgress = [
+  { 
+    id: 'mock-vp-1', 
+    userId: 'mock-client-1', 
+    weight: 88.5, 
+    targetWeight: 80.0, 
+    photoUrl: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?q=80&w=300&auto=format&fit=crop', 
+    description: 'Comenzando el reto con todo', 
+    createdAt: '2026-03-15T08:00:00Z' 
+  },
+  { 
+    id: 'mock-vp-2', 
+    userId: 'mock-client-1', 
+    weight: 86.0, 
+    targetWeight: 80.0, 
+    photoUrl: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?q=80&w=300&auto=format&fit=crop', 
+    description: 'Me siento más ligero y con más energía', 
+    createdAt: '2026-04-12T08:00:00Z' 
+  },
+  { 
+    id: 'mock-vp-3', 
+    userId: 'mock-client-1', 
+    weight: 83.0, 
+    targetWeight: 80.0, 
+    photoUrl: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?q=80&w=300&auto=format&fit=crop', 
+    description: 'Ya casi llego a la meta', 
+    createdAt: '2026-05-24T08:00:00Z' 
+  }
+];
 
 const handleMockRequest = (endpoint, config) => {
   const method = config.method || 'GET';
@@ -496,10 +313,17 @@ const handleMockRequest = (endpoint, config) => {
 
   // POST /upload/image (mock: return a placeholder URL)
   if (endpoint === '/upload/image' && method === 'POST') {
+    let returnUrl = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1080&h=1080&fit=crop';
+    if (config.body && config.body._parts) {
+      const filePart = config.body._parts.find(part => part[0] === 'file');
+      if (filePart && filePart[1] && filePart[1].uri) {
+        returnUrl = filePart[1].uri;
+      }
+    }
     return {
       status: 'success',
       data: {
-        url: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1080&h=1080&fit=crop',
+        url: returnUrl,
         publicId: `mock-image-${Date.now()}`
       }
     };
@@ -507,10 +331,17 @@ const handleMockRequest = (endpoint, config) => {
 
   // POST /upload/video (mock: return a sample video URL)
   if (endpoint === '/upload/video' && method === 'POST') {
+    let returnUrl = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+    if (config.body && config.body._parts) {
+      const filePart = config.body._parts.find(part => part[0] === 'file');
+      if (filePart && filePart[1] && filePart[1].uri) {
+        returnUrl = filePart[1].uri;
+      }
+    }
     return {
       status: 'success',
       data: {
-        url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+        url: returnUrl,
         publicId: `mock-video-${Date.now()}`
       }
     };
@@ -657,7 +488,7 @@ const handleMockRequest = (endpoint, config) => {
     if (index !== -1) {
       mockClients.splice(index, 1);
       mockRoutines = mockRoutines.filter(r => r.assignedUserId !== id);
-      return { status: 'success', message: 'Socio eliminado correctamente del sistema.' };
+      return { status: 'success', message: 'Cliente eliminado correctamente del sistema.' };
     }
     return { status: 'error', message: 'Client not found' };
   }
@@ -669,7 +500,13 @@ const handleMockRequest = (endpoint, config) => {
     const routine = mockRoutines.find(r => r.id === routineId);
     const food = mockFoods.find(f => f.id === body.foodId);
     if (routine && food) {
-      const newMeal = { id: `mock-rm-${Date.now()}`, foodId: body.foodId, mealTime: body.mealTime, food };
+      const newMeal = { 
+        id: `mock-rm-${Date.now()}`, 
+        foodId: body.foodId, 
+        mealTime: body.mealTime, 
+        dayOfWeek: body.dayOfWeek ? parseInt(body.dayOfWeek) : 1,
+        food 
+      };
       if (!routine.routineMeals) routine.routineMeals = [];
       routine.routineMeals.push(newMeal);
       return { status: 'success', data: newMeal };
@@ -690,12 +527,47 @@ const handleMockRequest = (endpoint, config) => {
     return { status: 'error', message: 'Not found' };
   }
 
+  // GET /progress/visual
+  if (endpoint.startsWith('/progress/visual') && method === 'GET') {
+    // Extract userId query parameter if present
+    const queryUserId = endpoint.includes('userId=') ? endpoint.split('userId=')[1]?.split('&')[0] : null;
+    const targetUserId = queryUserId || 'mock-client-1';
+    const list = mockVisualProgress.filter(vp => vp.userId === targetUserId);
+    // Sort descending by date/createdAt
+    const sorted = [...list].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    return { status: 'success', data: sorted };
+  }
+
+  // POST /progress/visual
+  if (endpoint === '/progress/visual' && method === 'POST') {
+    const body = typeof config.body === 'string' ? JSON.parse(config.body) : config.body;
+    const newRecord = {
+      id: `mock-vp-${Date.now()}`,
+      userId: body.userId || 'mock-client-1',
+      weight: parseFloat(body.weight),
+      targetWeight: parseFloat(body.targetWeight),
+      photoUrl: body.photoUrl,
+      description: body.description || '',
+      createdAt: new Date().toISOString()
+    };
+    mockVisualProgress.unshift(newRecord);
+    return { status: 'success', data: newRecord };
+  }
+
+  // DELETE /progress/visual/:id
+  if (endpoint.startsWith('/progress/visual/') && method === 'DELETE') {
+    const id = endpoint.split('/')[3];
+    mockVisualProgress = mockVisualProgress.filter(vp => vp.id !== id);
+    return { status: 'success', message: 'Registro eliminado correctamente.' };
+  }
+
   return { status: 'success', message: 'Demo mode success' };
 };
 
 export const apiRequest = async (endpoint, options = {}, token = null) => {
   const isMock = (token && token.startsWith('mock')) || false;
-  const isFormData = options.body instanceof FormData;
+  const isFormData = options.body instanceof FormData || 
+    (options.body && options.body.constructor && options.body.constructor.name === 'FormData');
   
   const headers = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
