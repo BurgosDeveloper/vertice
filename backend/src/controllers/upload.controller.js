@@ -7,7 +7,7 @@ export const uploadImage = async (req, res) => {
       return res.status(400).json({ status: 'error', message: 'No se proporcionó ningún archivo de imagen.' });
     }
 
-    const result = await uploadToCloudinary(req.file.path, 'vertice/images');
+    const result = await uploadToCloudinary(req.file.path, 'gymapp/images');
 
     // Remove temp file
     fs.unlink(req.file.path, (err) => {
@@ -30,7 +30,7 @@ export const uploadVideo = async (req, res) => {
       return res.status(400).json({ status: 'error', message: 'No se proporcionó ningún archivo de video.' });
     }
 
-    const result = await uploadToCloudinary(req.file.path, 'vertice/videos');
+    const result = await uploadToCloudinary(req.file.path, 'gymapp/videos');
 
     // Remove temp file
     fs.unlink(req.file.path, (err) => {

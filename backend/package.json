@@ -1,7 +1,7 @@
 {
-  "name": "vertice-backend",
+  "name": "gymapp-backend",
   "version": "1.0.0",
-  "description": "Backend for Vertice Premium Gym App",
+  "description": "Backend for GymApp",
   "main": "src/index.js",
   "type": "module",
   "scripts": {

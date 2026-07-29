@@ -14,11 +14,11 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.vertice.gym",
+      "bundleIdentifier": "com.gymapp.gym",
       "googleServicesFile": "./firebase/GoogleService-Info.plist"
     },
     "android": {
-      "package": "com.vertice.gym",
+      "package": "com.gymapp.gym",
       "googleServicesFile": "./firebase/google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#000000",

@@ -9,7 +9,7 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET
 });
 
-export const uploadToCloudinary = async (filePath, folder = 'vertice') => {
+export const uploadToCloudinary = async (filePath, folder = 'gymapp') => {
   try {
     const result = await cloudinary.uploader.upload(filePath, {
       folder,
