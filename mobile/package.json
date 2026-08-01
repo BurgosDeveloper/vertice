@@ -6,7 +6,9 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "build:apk": "eas build -p android --profile preview --local",
+    "build:apk:release": "npx expo run:android --variant release"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
