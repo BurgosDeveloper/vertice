@@ -1,6 +1,7 @@
 import prisma from '../config/db.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { deleteFromCloudinary } from '../config/cloudinary.config.js';
 
 const generateToken = (user) => {
   return jwt.sign(
@@ -167,6 +168,10 @@ export const updateClient = async (req, res) => {
       return res.status(404).json({ status: 'error', message: 'Cliente no encontrado.' });
     }
 
+    if (profilePictureUrl && user.profile?.profilePictureUrl && user.profile.profilePictureUrl !== profilePictureUrl) {
+      await deleteFromCloudinary(user.profile.profilePictureUrl);
+    }
+
     // Update password if provided
     if (password && password.length >= 8) {
       const hashedPassword = await bcrypt.hash(password, 12);
@@ -207,10 +212,17 @@ export const deleteClient = async (req, res) => {
   const { id } = req.params;
 
   try {
-    const user = await prisma.user.findUnique({ where: { id } });
+    const user = await prisma.user.findUnique({
+      where: { id },
+      include: { profile: true }
+    });
 
     if (!user || user.role !== 'CLIENT') {
       return res.status(404).json({ status: 'error', message: 'Cliente no encontrado.' });
+    }
+
+    if (user.profile?.profilePictureUrl) {
+      await deleteFromCloudinary(user.profile.profilePictureUrl);
     }
 
     await prisma.user.delete({ where: { id } });

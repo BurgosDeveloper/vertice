@@ -1,4 +1,5 @@
 import prisma from '../config/db.js';
+import { deleteFromCloudinary } from '../config/cloudinary.config.js';
 
 export const createVisualProgress = async (req, res) => {
   const { weight, targetWeight, photoUrl, description } = req.body;
@@ -62,6 +63,10 @@ export const deleteVisualProgress = async (req, res) => {
     // Only owners or admin can delete
     if (existing.userId !== userId && req.user.role !== 'ADMIN') {
       return res.status(403).json({ status: 'error', message: 'No tiene permiso para eliminar este registro.' });
+    }
+
+    if (existing.photoUrl) {
+      await deleteFromCloudinary(existing.photoUrl);
     }
 
     await prisma.visualProgress.delete({

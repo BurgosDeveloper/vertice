@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, Alert, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, Alert, ActivityIndicator, Platform, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -9,6 +9,14 @@ import { PremiumInput } from '../components/PremiumInput';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../utils/api';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
+
+// Helper to extract YouTube video ID from various YouTube URL formats
+const getYouTubeVideoId = (url) => {
+  if (!url || typeof url !== 'string') return null;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const match = url.match(regExp);
+  return (match && match[2] && match[2].length === 11) ? match[2] : null;
+};
 
 // Import expo-video safely
 let useVideoPlayer = null;
@@ -43,8 +51,11 @@ export const WorkoutDetailScreen = ({ route, navigation }) => {
   const [submitting, setSubmitting] = useState(false);
 
   // Video Setup
+  const ytVideoId = getYouTubeVideoId(videoUrl);
+  const isDirectVideo = videoUrl && (videoUrl.includes('.mp4') || videoUrl.includes('.mov') || videoUrl.includes('.m3u8') || videoUrl.includes('cloudinary.com'));
+
   let player = null;
-  if (useVideoPlayer && videoUrl) {
+  if (useVideoPlayer && isDirectVideo) {
     try {
       player = useVideoPlayer(videoUrl, p => {
         p.loop = true;
@@ -54,6 +65,13 @@ export const WorkoutDetailScreen = ({ route, navigation }) => {
       console.warn('Error initiating video player:', err);
     }
   }
+
+  const handleOpenExternalVideo = (url) => {
+    if (!url) return;
+    Linking.openURL(url).catch(() => {
+      Alert.alert('Error', 'No se pudo abrir la dirección del video.');
+    });
+  };
 
   const handleLogProgress = async () => {
     const s = parseInt(setsDone);
@@ -133,18 +151,47 @@ export const WorkoutDetailScreen = ({ route, navigation }) => {
 
         {/* Video Player Section */}
         <Animated.View entering={FadeInUp.duration(600).delay(imageUrl ? 200 : 0)} style={styles.videoContainer}>
-          {VideoView && player ? (
+          {VideoView && player && isDirectVideo ? (
             <VideoView
               player={player}
               style={styles.video}
               allowsFullscreen
               allowsPictureInPicture
             />
+          ) : ytVideoId ? (
+            <Pressable style={styles.ytCardContainer} onPress={() => handleOpenExternalVideo(videoUrl)}>
+              <Image
+                source={{ uri: `https://img.youtube.com/vi/${ytVideoId}/hqdefault.jpg` }}
+                style={styles.ytThumbnail}
+                contentFit="cover"
+              />
+              <View style={styles.ytOverlay}>
+                <View style={styles.ytBadge}>
+                  <Ionicons name="logo-youtube" size={16} color="#FF0000" style={{ marginRight: 4 }} />
+                  <Text style={styles.ytBadgeText}>YOUTUBE VIDEO</Text>
+                </View>
+                <View style={styles.ytPlayButton}>
+                  <Ionicons name="play" size={32} color={PremiumTheme.colors.background} style={{ marginLeft: 3 }} />
+                </View>
+                <Text style={styles.ytPlayNotice}>Toca para ver en YouTube</Text>
+              </View>
+            </Pressable>
+          ) : videoUrl ? (
+            <Pressable style={styles.ytCardContainer} onPress={() => handleOpenExternalVideo(videoUrl)}>
+              <View style={[styles.ytOverlay, { backgroundColor: 'rgba(18,18,18,0.92)' }]}>
+                <Ionicons name="play-circle-outline" size={54} color={PremiumTheme.colors.accent} />
+                <Text style={styles.videoPlaceholderText}>{title}</Text>
+                <Text style={styles.videoUrlFallback} numberOfLines={1}>{videoUrl}</Text>
+                <View style={[styles.ytPlayButton, { marginTop: 12, width: 44, height: 44, borderRadius: 22 }]}>
+                  <Ionicons name="open-outline" size={20} color={PremiumTheme.colors.background} />
+                </View>
+                <Text style={styles.ytPlayNotice}>Toca para abrir video externo</Text>
+              </View>
+            </Pressable>
           ) : (
             <View style={styles.videoPlaceholder}>
-              <Ionicons name="play-circle-outline" size={48} color={PremiumTheme.colors.accent} />
-              <Text style={styles.videoPlaceholderText}>Video: {title}</Text>
-              <Text style={styles.videoUrlFallback} numberOfLines={1}>{videoUrl}</Text>
+              <Ionicons name="videocam-off-outline" size={48} color={PremiumTheme.colors.disabled} />
+              <Text style={styles.videoPlaceholderText}>Sin video asignado</Text>
             </View>
           )}
         </Animated.View>
@@ -344,6 +391,67 @@ const styles = StyleSheet.create({
     marginTop: 4,
     width: '80%',
     textAlign: 'center'
+  },
+  ytCardContainer: {
+    width: '100%',
+    height: '100%',
+    position: 'relative',
+    backgroundColor: '#000',
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  ytThumbnail: {
+    width: '100%',
+    height: '100%'
+  },
+  ytOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16
+  },
+  ytBadge: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.75)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.15)'
+  },
+  ytBadgeText: {
+    color: '#FFF',
+    fontSize: 10,
+    fontWeight: 'bold',
+    letterSpacing: 1
+  },
+  ytPlayButton: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: PremiumTheme.colors.accent,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: PremiumTheme.colors.accent,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 10,
+    elevation: 8
+  },
+  ytPlayNotice: {
+    color: '#FFF',
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 10,
+    letterSpacing: 0.5,
+    textShadowColor: '#000',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3
   },
   detailCard: {
     backgroundColor: PremiumTheme.colors.surface,

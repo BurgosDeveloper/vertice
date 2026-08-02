@@ -1,4 +1,5 @@
 import prisma from '../config/db.js';
+import { deleteFromCloudinary } from '../config/cloudinary.config.js';
 
 export const createFood = async (req, res) => {
   const { name, recipe, ingredients, description, advantages, price, isAvailable, category, imageUrl } = req.body;
@@ -49,6 +50,11 @@ export const updateFood = async (req, res) => {
     if (!existing) {
       return res.status(404).json({ status: 'error', message: 'Comida no encontrada.' });
     }
+
+    if (imageUrl && existing.imageUrl && existing.imageUrl !== imageUrl) {
+      await deleteFromCloudinary(existing.imageUrl);
+    }
+
     const updated = await prisma.food.update({
       where: { id },
       data: { name, recipe, ingredients, description, advantages, price, isAvailable, category, imageUrl }
@@ -67,6 +73,9 @@ export const deleteFood = async (req, res) => {
     if (!existing) {
       return res.status(404).json({ status: 'error', message: 'Comida no encontrada.' });
     }
+
+    if (existing.imageUrl) await deleteFromCloudinary(existing.imageUrl);
+
     await prisma.food.delete({ where: { id } });
     return res.status(200).json({ status: 'success', message: 'Comida eliminada correctamente.' });
   } catch (error) {

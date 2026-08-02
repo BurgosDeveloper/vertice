@@ -1,4 +1,5 @@
 import prisma from '../config/db.js';
+import { deleteFromCloudinary } from '../config/cloudinary.config.js';
 
 export const createProduct = async (req, res) => {
   const { name, description, price, stock, imageUrl } = req.body;
@@ -49,6 +50,11 @@ export const updateProduct = async (req, res) => {
     if (!existing) {
       return res.status(404).json({ status: 'error', message: 'Producto no encontrado.' });
     }
+
+    if (imageUrl && existing.imageUrl && existing.imageUrl !== imageUrl) {
+      await deleteFromCloudinary(existing.imageUrl);
+    }
+
     const updated = await prisma.product.update({
       where: { id },
       data: { name, description, price, stock, imageUrl }
@@ -67,6 +73,9 @@ export const deleteProduct = async (req, res) => {
     if (!existing) {
       return res.status(404).json({ status: 'error', message: 'Producto no encontrado.' });
     }
+
+    if (existing.imageUrl) await deleteFromCloudinary(existing.imageUrl);
+
     await prisma.product.delete({ where: { id } });
     return res.status(200).json({ status: 'success', message: 'Producto eliminado correctamente.' });
   } catch (error) {

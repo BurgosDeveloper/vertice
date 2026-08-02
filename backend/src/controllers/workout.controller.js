@@ -1,4 +1,5 @@
 import prisma from '../config/db.js';
+import { deleteFromCloudinary } from '../config/cloudinary.config.js';
 
 export const createWorkout = async (req, res) => {
   const { title, description, videoUrl, imageUrl, advantages, targetMuscle } = req.body;
@@ -49,6 +50,14 @@ export const updateWorkout = async (req, res) => {
     if (!existing) {
       return res.status(404).json({ status: 'error', message: 'Ejercicio no encontrado.' });
     }
+
+    if (imageUrl && existing.imageUrl && existing.imageUrl !== imageUrl) {
+      await deleteFromCloudinary(existing.imageUrl);
+    }
+    if (videoUrl && existing.videoUrl && existing.videoUrl !== videoUrl) {
+      await deleteFromCloudinary(existing.videoUrl);
+    }
+
     const updated = await prisma.workout.update({
       where: { id },
       data: { title, description, videoUrl, imageUrl, advantages, targetMuscle }
@@ -67,6 +76,10 @@ export const deleteWorkout = async (req, res) => {
     if (!existing) {
       return res.status(404).json({ status: 'error', message: 'Ejercicio no encontrado.' });
     }
+
+    if (existing.imageUrl) await deleteFromCloudinary(existing.imageUrl);
+    if (existing.videoUrl) await deleteFromCloudinary(existing.videoUrl);
+
     await prisma.workout.delete({ where: { id } });
     return res.status(200).json({ status: 'success', message: 'Ejercicio eliminado correctamente.' });
   } catch (error) {
